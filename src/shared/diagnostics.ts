@@ -2,8 +2,10 @@ import os from "node:os";
 import { getActiveClients, getActiveClientId } from "../bridge/handlers/shared/registry.js";
 import { serverStartTime, MCP_AUTH_TOKEN, WS_PORT, HTTP_MODE, SERVER_NAME } from "../config.js";
 import { getRegisteredTools } from "../tools/safe-register.js";
+import { activeSessionCount as activeSessions } from "../bridge/mcp-transport.js";
 import { getMetrics, type MetricsSnapshot } from "./metrics.js";
 import { getBuildBranch, getBuildRevision } from "./build-info.js";
+import { getMcpActivity } from "./mcp-activity.js";
 
 /**
  * Shared diagnostics snapshot used by both `GET /api/diagnostics` and the
@@ -75,6 +77,7 @@ export interface Diagnostics {
         count: number;
     };
     metrics: MetricsSnapshot;
+    mcp: ReturnType<typeof getMcpActivity> & { sessions: number };
     hints: string[];
 }
 
@@ -132,6 +135,11 @@ export function buildDiagnostics(): Diagnostics {
     if (tools.length < EXPECTED_TOOL_COUNT)
         hints.push(`This build registers ${tools.length} tools, but main has ${EXPECTED_TOOL_COUNT} — the deployment is behind. Redeploy (Render: Manual Deploy → Clear build cache & deploy) and refresh the connector's tool list afterwards.`);
 
+    const mcp = getMcpActivity();
+    const failedMcp = mcp.recent.filter((entry) => entry.outcome !== "ok").slice(0, 3);
+    if (failedMcp.length > 0)
+        hints.push(`Recent /mcp failures: ${failedMcp.map((entry) => `${entry.method} ${entry.path} → ${entry.status ?? "?"}${entry.error ? ` (${entry.error})` : ""}`).join("; ")}`);
+
     const recentWriteErrors = getRecentRouteErrors().filter((error) => error.path.startsWith("/api/"));
     if (recentWriteErrors.length > 0)
         hints.push(`${recentWriteErrors.length} recent /api/* handler error(s) — open /api/server-logs for the stack.`);
@@ -155,6 +163,7 @@ export function buildDiagnostics(): Diagnostics {
         tools: { total: tools.length, readOnly, write, unannotated: tools.filter((t) => t.readOnly === null).map((t) => t.name) },
         errors: { recent: getRecentRouteErrors(), count: getRecentRouteErrors().length },
         metrics: getMetrics(),
+        mcp: { ...getMcpActivity(), sessions: activeSessions() },
         hints,
     };
 }
@@ -182,6 +191,14 @@ export function formatDiagnostics(diagnostics: Diagnostics): string {
             (metrics.byTool.length > 0
                 ? `\n` + metrics.byTool.slice(0, 5).map((stat) => `- ${stat.tool}: ${stat.calls} call(s), avg ${stat.avgMs}ms, max ${stat.maxMs}ms${stat.errors ? `, ${stat.errors} error(s)` : ""}`).join("\n")
                 : ""),
+        "",
+        `## MCP sessions: ${diagnostics.mcp.sessions}` +
+            (diagnostics.mcp.requests > 0
+                ? ` · ${diagnostics.mcp.requests} request(s), ${diagnostics.mcp.errors} failed`
+                : ""),
+        ...(diagnostics.mcp.recent.length === 0
+            ? []
+            : diagnostics.mcp.recent.slice(0, 5).map((entry) => `- ${new Date(entry.at).toISOString()} ${entry.method} ${entry.path} → ${entry.status ?? "?"} (${entry.outcome})${entry.error ? `: ${entry.error}` : ""}`)),
         "",
         `## Recent server errors: ${errors.count}`,
         ...(errors.count === 0

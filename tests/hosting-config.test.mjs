@@ -185,3 +185,13 @@ test("docs cover run-flow and tool metrics", () => {
   assert.match(quickstart, /`run-flow`/);
   assert.match(quickstart, /continueOnError/);
 });
+
+test("docs explain how to read MCP traffic", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(guide, /MCP traffic/);
+  assert.match(guide, /session not found/);
+  assert.match(guide, /trailing slash/);
+  const quickstart = read("docs/quickstart-vi.md");
+  assert.match(quickstart, /MCP traffic/);
+  assert.match(quickstart, /không tới server/);
+});

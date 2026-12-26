@@ -260,6 +260,24 @@ so if you still see it, it is one of these three, in order of likelihood:
 | **ChatGPT's tool snapshot is stale.** Business/Enterprise plugins freeze the tool list at publish time, so ChatGPT calls tools or arguments that no longer exist. | The plugin's tool list does not show `run-flow`, `bridge-diagnostics`, or shows arguments that changed. | Plugin settings → **Refresh** (admin console → Plugins → Manage Legacy Apps → the app → **Tool control → Refresh**). With *dynamic tools* on, the connection re-discovers tools on reconnect — disconnect/reconnect the plugin. |
 | **The session was lost.** The server restarted (free host slept, redeploy, OOM), so the `Mcp-Session-Id` ChatGPT holds no longer exists. | Server log: `Session … not found` / the uptime in `/status` is younger than your chat. | Just retry the call; ChatGPT opens a new session. Nothing to configure. |
 
+### Read `/status` → MCP traffic (this tells you which side is broken)
+
+Every `/mcp` request is recorded with its HTTP status, whether the client sent a
+session header, the user-agent, the duration and any transport error. Open
+`/status` and look at the **MCP traffic** card:
+
+| What the card shows | Meaning | Fix |
+| --- | --- | --- |
+| **Empty** ("No /mcp request since this process started") while ChatGPT reports an error | The request never reached this server: wrong URL, wrong token, DNS/TLS, or the connector points at another deployment | Re-check the connector URL is `https://<host>/mcp` with **no** `?token=`, then re-authorize |
+| `POST /mcp → 401` | Token mismatch between ChatGPT's authorization and `MCP_AUTH_TOKEN` | Disconnect the plugin and authorize again with the current token |
+| `POST /mcp → 404` with *session not found* | The server restarted (free-host sleep, redeploy) and ChatGPT still holds the old session | Retry; ChatGPT opens a new session. Long-term: a host without sleep |
+| `POST /mcp → 200` **but** the chat still shows `-32603` | The call reached the tool layer — now the *Tool activity* card matters. A red row names the tool and the error text | Fix the named cause (usually "no client attached") |
+| `POST /mcp → 500` with a message | The transport itself threw; the message is the real cause | Paste that message into an issue — it is the first time this is visible |
+
+Two server-side bugs this surfaced are already fixed: `POST /mcp/` (trailing slash)
+used to fall through to the plain-text route, which every connector reports as a
+JSON error, and transport rejections were swallowed by a fire-and-forget call.
+
 ### "It can't find the client" right after that
 
 The client registry lives in **one process**. A restart wipes it — the executor is
