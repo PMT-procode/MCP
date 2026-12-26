@@ -84,6 +84,7 @@ try {
   assert.doesNotMatch(html, /cdnjs|fonts\.googleapis|unpkg|jsdelivr/i, "the status page must not need external assets");
   assert.match(html, /Auto-refresh/, "the page polls on its own");
   assert.match(html, /Tool activity/, "the page reports tool latency");
+  assert.match(html, /MCP traffic/, "the page shows remote connector traffic");
 
   const unauth = await fetch(`${baseUrl}/api/diagnostics`);
   assert.equal(unauth.status, 401, "diagnostics expose client data and stay behind the token");
@@ -105,6 +106,9 @@ try {
   );
   assert.deepEqual(diagnostics.tools.unannotated, []);
   assert.ok(Array.isArray(diagnostics.errors.recent));
+  assert.ok(diagnostics.mcp, "diagnostics report /mcp traffic");
+  assert.equal(typeof diagnostics.mcp.sessions, "number");
+  assert.ok(Array.isArray(diagnostics.mcp.recent));
   assert.ok(diagnostics.hints.some((hint) => /No Roblox client attached/.test(hint)));
 
   // The numbers must agree with what an MCP client sees.
@@ -156,6 +160,28 @@ try {
   assert.equal(flowTool.annotations?.readOnlyHint, false, "run-flow executes code, so it is a write tool");
   assert.ok(flowTool.inputSchema.properties.steps, "run-flow takes a steps array");
 
+  // Trailing-slash clients must reach the MCP handler, not the plain route.
+  const slashInit = await fetch(`${baseUrl}/mcp/?token=${token}`, {
+    method: "POST",
+    headers: { Accept: "application/json, text/event-stream", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 90,
+      method: "initialize",
+      params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "slash-test", version: "1.0.0" } },
+    }),
+  });
+  assert.equal(slashInit.status, 200, "POST /mcp/ must not fall through to the plain-text route");
+
+  const staleSession = await fetch(`${baseUrl}/mcp?token=${token}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "mcp-session-id": "gone-forever" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 91, method: "tools/list", params: {} }),
+  });
+  assert.equal(staleSession.status, 404);
+  const staleBody = await staleSession.json();
+  assert.equal(staleBody.error.code, -32001, "a stale session is reported as 32001, not a crash");
+
   const callBody = parseJsonRpc(await call.text());
   const text = callBody.result.content.map((part) => part.text).join("\n");
   assert.match(text, /# Bridge diagnostics/);
@@ -192,6 +218,9 @@ try {
   assert.ok(after.metrics.byTool.some((stat) => stat.tool === "run-flow" && stat.errors >= 1));
   assert.ok(after.metrics.recent.length >= 1);
   assert.equal(typeof after.metrics.p95Ms, "number");
+  assert.ok(after.mcp.requests >= 3, "/mcp traffic is recorded for the status page");
+  assert.ok(after.mcp.recent.some((entry) => entry.path === "/mcp/"), "the trailing-slash request is visible");
+  assert.ok(after.mcp.recent.some((entry) => entry.status === 404 && entry.outcome === "client-error"));
 } finally {
   server.kill("SIGTERM");
   await Promise.race([new Promise((resolve) => server.once("exit", resolve)), sleep(2000)]);

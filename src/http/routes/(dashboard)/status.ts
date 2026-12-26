@@ -166,6 +166,10 @@ const PAGE = String.raw`<!doctype html>
         <div id="errors"><p class="empty">None recorded this process.</p></div>
       </section>
       <section class="card" style="grid-column: 1 / -1;">
+        <h2>MCP traffic <span id="mcpMeta" class="tag">0 requests</span></h2>
+        <div id="mcpTraffic"><p class="empty">No /mcp request since this process started.</p></div>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
         <h2>Loader snippet</h2>
         <pre id="loader">Set the host in the dashboard to generate one.</pre>
       </section>
@@ -197,6 +201,8 @@ const PAGE = String.raw`<!doctype html>
     latency: document.getElementById('latency'),
     perTool: document.getElementById('perTool'),
     recentCalls: document.getElementById('recentCalls'),
+    mcpMeta: document.getElementById('mcpMeta'),
+    mcpTraffic: document.getElementById('mcpTraffic'),
     errorCount: document.getElementById('errorCount'),
     hints: document.getElementById('hints'),
     banner: document.getElementById('banner'),
@@ -321,6 +327,22 @@ const PAGE = String.raw`<!doctype html>
       : '<div class="client-meta">recent: ' + calls.slice(0, 6).map((call) =>
           '<span class="tag" style="' + (call.ok ? '' : 'border-color:#ff6b8a;color:#ff6b8a') + ';margin-right:6px">' +
           esc(call.tool) + ' ' + call.durationMs + 'ms' + (call.ok ? '' : ' ✕') + '</span>').join('') + '</div>';
+
+    const mcp = data.mcp || { recent: [], requests: 0 };
+    els.mcpMeta.textContent = (mcp.sessions || 0) + ' session(s) · ' + (mcp.requests || 0) + ' request(s)';
+    els.mcpTraffic.innerHTML = (mcp.recent || []).length === 0
+      ? '<p class="empty">No /mcp request since this process started. If ChatGPT reports an error, it never reached this server — check the connector URL and the token.</p>'
+      : mcp.recent.map((entry) => {
+          const bad = entry.outcome !== 'ok';
+          const color = bad ? (entry.outcome === 'server-error' ? '#ff6b8a' : '#ffcc66') : '#3ddc97';
+          return '<div class="client"><div class="client-head"><span class="client-name">' +
+            esc(entry.method + ' ' + entry.path) + '</span>' +
+            '<span class="tag" style="border-color:' + color + ';color:' + color + '">' + esc(String(entry.status || '—')) + ' · ' + entry.durationMs + ' ms</span></div>' +
+            '<div class="client-meta">' + new Date(entry.at).toLocaleTimeString() +
+            (entry.sessionSent ? ' · session header sent' : ' · no session header') +
+            (entry.error ? ' · ' + esc(entry.error) : '') +
+            (entry.userAgent ? '<br>' + esc(entry.userAgent) : '') + '</div></div>';
+        }).join('');
 
     const staleBuild = (data.tools && data.tools.total) < 33;
     els.banner.innerHTML = (clients.count || 0) === 0

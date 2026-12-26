@@ -242,6 +242,17 @@ Mở `<URL>/status` (không cần CDN, chạy tốt trên điện thoại):
 Cùng dữ liệu dạng JSON: `<URL>/api/diagnostics` (cần `Authorization: Bearer <token>`).
 Trong AI chỉ cần gọi tool `bridge-diagnostics`.
 
+Thẻ **MCP traffic** là chỗ đầu tiên cần xem khi ChatGPT/Claude báo lỗi: mỗi request
+`/mcp` được ghi lại kèm status, có gửi session header hay không, user-agent, thời gian
+và lỗi transport.
+
+- **Trống trơn** mà AI vẫn báo lỗi → request **không tới server** (sai URL/token hoặc
+  connector trỏ sang deployment khác).
+- `401` → token lệch, authorize lại plugin.
+- `404 session not found` → server đã restart, cứ gọi lại (ChatGPT tự mở session mới).
+- `200` mà chat vẫn `-32603` → xem thẻ *Tool activity* để biết tool nào lỗi.
+- `500` kèm message → đó là nguyên nhân thật, gửi mình đúng dòng đó.
+
 Thẻ **Tool activity** cho biết tool nào chậm: số call, lỗi, p50/p95, avg/max theo từng tool,
 và 6 call gần nhất — đây là chỗ trả lời "sao AI chậm/lỗi" thay vì đoán.
 

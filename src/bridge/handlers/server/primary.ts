@@ -2,7 +2,8 @@ import { createServer, IncomingMessage, ServerResponse } from "http";
 import { WebSocket, WebSocketServer } from "ws";
 import { WS_PORT, MCP_AUTH_TOKEN, HTTP_MODE } from "../../../config.js";
 import { dispatchHttp, dispatchWs, loadRoutes } from "../../../http/router.js";
-import { createSession, getSession, deleteSession } from "../../mcp-transport.js";
+import { activeSessionCount, createSession, getSession, deleteSession } from "../../mcp-transport.js";
+import { beginMcpRequest, finishMcpRequest, noteSessionCreated } from "../../../shared/mcp-activity.js";
 import { isValidMcpAccessToken, staticTokenMatches, writeMcpUnauthorized } from "../../../oauth/mcp-oauth.js";
 import { resetPrimaryState, setInstanceRole, } from "../shared/communication.js";
 import { resetRegistry } from "../shared/registry.js";
@@ -68,9 +69,25 @@ export async function startAsPrimary(): Promise<void> {
                 res.end();
                 return;
             }
-            if (HTTP_MODE && req.url?.split("?")[0] === "/mcp") {
+            const rawPath = (req.url ?? "").split("?")[0];
+            // Some clients POST to "/mcp/" — treat it as "/mcp" instead of falling
+            // through to the plain-text route, which makes them report a JSON error.
+            const pathname = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
+            if (HTTP_MODE && pathname === "/mcp") {
                 if (!checkMcpAuth(req, res))
                     return;
+                const activity = beginMcpRequest({
+                    method: req.method ?? "?",
+                    path: rawPath,
+                    sessionSent: Boolean(req.headers["mcp-session-id"]),
+                    accept: String(req.headers.accept ?? ""),
+                    userAgent: String(req.headers["user-agent"] ?? ""),
+                    rpcMethod: req.headers["x-mcp-method"] ? String(req.headers["x-mcp-method"]) : null,
+                });
+                res.once("finish", () => {
+                    if (activity.status === null)
+                        finishMcpRequest(activity, res.statusCode);
+                });
                 const sessionId = req.headers["mcp-session-id"] as string | undefined;
                 if (req.method === "DELETE") {
                     if (sessionId && deleteSession(sessionId)) {
@@ -86,16 +103,55 @@ export async function startAsPrimary(): Promise<void> {
                 if (sessionId) {
                     const session = getSession(sessionId);
                     if (session) {
-                        void session.transport.handleRequest(req, res);
+                        session.transport.handleRequest(req, res).catch((error: unknown) => {
+                            const message = error instanceof Error ? error.message : String(error);
+                            console.error(`[MCP] transport error for ${req.method} ${rawPath}:`, error);
+                            finishMcpRequest(activity, 500, message);
+                            if (!res.headersSent) {
+                                res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+                                res.end(JSON.stringify({
+                                    jsonrpc: "2.0",
+                                    id: null,
+                                    error: {
+                                        code: -32603,
+                                        message: `Server failed while handling this MCP request: ${message}`,
+                                        data: {
+                                            path: rawPath,
+                                            hint: "Check /api/server-logs. If this repeats on every call, the deployment is probably mid-restart (free host sleep) — retry, or redeploy with a clear build cache.",
+                                        },
+                                    },
+                                }));
+                            }
+                        });
                     }
                     else {
+                        // A stale session is the client's problem, not a server crash:
+                        // keep it out of the server-error counter.
+                        finishMcpRequest(activity, 404);
                         res.writeHead(404, { "Content-Type": "application/json" });
                         res.end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32001, message: "Session not found. The Mcp-Session-Id is a temporary runtime header returned by the server after initialize â do not hardcode it in your config. Remove the Mcp-Session-Id header and send a new initialize request to get a fresh session." }, id: null }));
                     }
                     return;
                 }
                 const session = createSession();
-                void session.transport.handleRequest(req, res);
+                noteSessionCreated();
+                session.transport.handleRequest(req, res).catch((error: unknown) => {
+                    const message = error instanceof Error ? error.message : String(error);
+                    console.error(`[MCP] transport error on new session for ${req.method} ${rawPath}:`, error);
+                    finishMcpRequest(activity, 500, message);
+                    if (!res.headersSent) {
+                        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+                        res.end(JSON.stringify({
+                            jsonrpc: "2.0",
+                            id: null,
+                            error: {
+                                code: -32603,
+                                message: `Server failed while opening an MCP session: ${message}`,
+                                data: { path: rawPath, sessions: activeSessionCount() },
+                            },
+                        }));
+                    }
+                });
                 return;
             }
             if (MCP_AUTH_TOKEN && !checkAuth(req, res))
