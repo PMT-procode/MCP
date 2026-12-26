@@ -180,6 +180,26 @@ What the build environment does, and why it works here:
    sync with `package.json` (enforced by `tests/lockfile-sync.test.mjs` and CI).
 2. Runs the deploy command, which builds the `linux/amd64` image from
    `./Dockerfile` and attaches it to the Durable Object.
+
+> **Image builds need Docker.** If the Cloudflare build log stops at the image
+> step (for example `The Docker CLI is needed to build the configured image
+> before deploying`), that build environment cannot build container images.
+> Build and push the image once from a machine that has Docker, then pin the
+> digest so Git builds only ship Worker code:
+>
+> ```bash
+> docker build --platform linux/amd64 -t roblox-mcp:latest .
+> npx wrangler containers push roblox-mcp:latest
+> npx wrangler containers images list    # copy the pushed digest
+> ```
+>
+> ```jsonc
+> "images": {
+>   "base": { "image": "<account-id>/roblox-mcp@sha256:<digest>" }
+> }
+> ```
+>
+> Re-run the push and update the digest whenever the bridge code changes.
 3. Secrets (`MCP_AUTH_TOKEN`, AI keys) are **not** read from Git; add them once
    with `npm run cf:secret` / `npx wrangler secret put …`, or in the dashboard
    under the Worker's **Settings → Variables and Secrets**.
@@ -264,6 +284,7 @@ including the dashboard, the decompiler, and the AI chat.
 | Dashboard shows no clients | The loader runs on the **Roblox client**; make sure `BridgeURL` has no `https://` prefix and the token matches |
 | Container keeps restarting | Raise `CONTAINER_INSTANCE_TYPE` or `CONTAINER_IDLE_TIMEOUT_MS`, then `npm run cf:deploy` |
 | Build log: `lockfile had changes, but lockfile is frozen` | Run `npm install && bun install`, commit both lockfiles (`bun.lock`, `package-lock.json`) |
+| Build log stops at the image step (`Docker CLI is needed…`) | The CI image builder is unavailable; push the image yourself (`wrangler containers push`) and pin the digest, see *Deploying from Git* |
 | Build log: `error TS…` only in Workers Builds | The bun-resolved tree drifted from npm; re-pin versions and regenerate both lockfiles, then `npm run check` |
 | Costs higher than expected | Lower the instance type, shorten `CONTAINER_IDLE_TIMEOUT_MS`, and stop traffic you do not need |
 
