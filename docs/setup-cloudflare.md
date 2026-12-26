@@ -48,6 +48,14 @@ Container gives you: your image, your Node runtime, Cloudflare's edge in front.
 - **Docker running locally** — `wrangler` builds and pushes the image from your machine
 - Image architecture **`linux/amd64`**
 
+> Runtime dependencies are **pinned to exact versions** and `bun.lock` /
+> `package-lock.json` are kept in sync (`tests/lockfile-sync.test.mjs`). This is
+> required because Cloudflare Workers Builds installs with
+> `bun install --frozen-lockfile` while local installs use npm; floating ranges
+> previously resolved two different MCP SDK versions and broke the TypeScript
+> build. Bump pins deliberately and regenerate **both** lockfiles:
+> `npm install && bun install`.
+
 ### 1. Install and build
 
 ```bash
@@ -152,6 +160,34 @@ executor has no WebSocket support — both work through Cloudflare.
    `/register`, `/respond`, `/health`, and the `.luau` loaders public so Roblox
    and your AI client can reach them.
 
+### Deploying from Git (Workers Builds)
+
+Instead of deploying from your machine you can let Cloudflare build on every
+push: **Workers & Pages → `roblox-mcp` → Settings → Build → Connect Git**. The
+repository is already set up for it.
+
+| Setting | Value |
+| --- | --- |
+| Production branch | the branch you deploy from (for example `main`) |
+| Build command | leave empty or `npm run build` (Wrangler bundles the Worker; the container image is built by the Dockerfile) |
+| Deploy command | `npx wrangler deploy` |
+| Root directory | repository root |
+
+What the build environment does, and why it works here:
+
+1. Reads `packageManager: bun@…` and installs Bun, then runs
+   `bun install --frozen-lockfile` — so `bun.lock` **must** be committed and in
+   sync with `package.json` (enforced by `tests/lockfile-sync.test.mjs` and CI).
+2. Runs the deploy command, which builds the `linux/amd64` image from
+   `./Dockerfile` and attaches it to the Durable Object.
+3. Secrets (`MCP_AUTH_TOKEN`, AI keys) are **not** read from Git; add them once
+   with `npm run cf:secret` / `npx wrangler secret put …`, or in the dashboard
+   under the Worker's **Settings → Variables and Secrets**.
+
+If the build log shows `error: lockfile had changes, but lockfile is frozen`,
+run `npm install && bun install` locally, commit **both** lockfiles, and push
+again — the check test above fails before Cloudflare does.
+
 ### Redeploying and housekeeping
 
 ```bash
@@ -227,6 +263,8 @@ including the dashboard, the decompiler, and the AI chat.
 | `/mcp` returns 401 after deploy | `MCP_AUTH_TOKEN` is set; send `Authorization: Bearer <token>` or complete the Claude OAuth flow |
 | Dashboard shows no clients | The loader runs on the **Roblox client**; make sure `BridgeURL` has no `https://` prefix and the token matches |
 | Container keeps restarting | Raise `CONTAINER_INSTANCE_TYPE` or `CONTAINER_IDLE_TIMEOUT_MS`, then `npm run cf:deploy` |
+| Build log: `lockfile had changes, but lockfile is frozen` | Run `npm install && bun install`, commit both lockfiles (`bun.lock`, `package-lock.json`) |
+| Build log: `error TS…` only in Workers Builds | The bun-resolved tree drifted from npm; re-pin versions and regenerate both lockfiles, then `npm run check` |
 | Costs higher than expected | Lower the instance type, shorten `CONTAINER_IDLE_TIMEOUT_MS`, and stop traffic you do not need |
 
 ## Local dry runs
@@ -247,7 +285,7 @@ CONTAINER_INSTANCE_TYPE=lite
 ## Continuous verification
 
 `npm run check` runs the same gates CI uses: TypeScript build, the full Node test
-suite (which includes `tests/cloudflare-config.test.mjs`), and the Worker
-type-check. If any Cloudflare wiring drifts — port mismatch between the Worker,
+suite (which includes `tests/cloudflare-config.test.mjs` and
+`tests/lockfile-sync.test.mjs`), and the Worker type-check. If any Cloudflare wiring drifts — port mismatch between the Worker,
 the Dockerfile, and `/health`, a missing binding, or a docs link that no longer
 exists — the suite fails.
