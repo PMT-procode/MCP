@@ -1,0 +1,299 @@
+/*
+ * Dashboard refresh layer.
+ *
+ * Loaded AFTER dashboard.css / theme-settings.css so it can restyle the existing
+ * markup without touching any element id or class the JavaScript depends on.
+ * Goal: deeper surfaces, a single accent gradient, softer borders, calmer type,
+ * and a layout that still works on a phone.
+ */
+
+:root {
+    --refresh-radius: 14px;
+    --refresh-radius-sm: 10px;
+    --refresh-border: color-mix(in srgb, var(--border, #2a2f45) 72%, transparent);
+    --refresh-glow: 0 18px 50px -30px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+/* ── Ambient background ─────────────────────────────────────────── */
+body {
+    background-image:
+        radial-gradient(900px 520px at 8% -12%, color-mix(in srgb, var(--accent, #7c8cff) 16%, transparent), transparent 62%),
+        radial-gradient(760px 460px at 96% -4%, color-mix(in srgb, var(--blue, #4ee1c1) 13%, transparent), transparent 58%);
+    background-attachment: fixed;
+}
+
+/* ── Top bar: glass, rounded, one accent line ───────────────────── */
+.topbar {
+    border-bottom: 1px solid var(--refresh-border);
+    background: color-mix(in srgb, var(--topbar-bg, #0e1224) 82%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.topbar-client-selector {
+    border-radius: 999px;
+    padding: 6px 12px 6px 7px;
+    border: 1px solid var(--refresh-border);
+    background: color-mix(in srgb, var(--surface, #151a2e) 88%, transparent);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.topbar-client-selector:hover {
+    border-color: color-mix(in srgb, var(--accent, #7c8cff) 60%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px -18px var(--accent, #7c8cff);
+}
+
+.client-selector-avatar {
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent, #7c8cff), var(--blue, #4ee1c1));
+    color: #08101f;
+}
+
+.topbar-section {
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--text-secondary, #9aa3c0);
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────── */
+.sidebar {
+    border-right: 1px solid var(--refresh-border);
+    background: color-mix(in srgb, var(--surface, #11162a) 66%, transparent);
+    backdrop-filter: blur(14px);
+}
+
+.sidebar-item {
+    border-radius: var(--refresh-radius-sm);
+    font-weight: 550;
+    letter-spacing: 0.005em;
+    transition: background 0.14s ease, color 0.14s ease, padding-left 0.14s ease;
+}
+
+.sidebar-item:hover {
+    background: color-mix(in srgb, var(--accent, #7c8cff) 12%, transparent);
+    padding-left: 14px;
+}
+
+.sidebar-item--active {
+    background: linear-gradient(100deg,
+        color-mix(in srgb, var(--accent, #7c8cff) 26%, transparent),
+        color-mix(in srgb, var(--blue, #4ee1c1) 12%, transparent));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.sidebar-item--active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(var(--accent, #7c8cff), var(--blue, #4ee1c1));
+}
+
+.sidebar-uptime {
+    border-radius: 999px;
+    border: 1px solid var(--refresh-border);
+    padding: 5px 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Cards / panels ─────────────────────────────────────────────── */
+.card,
+.panel,
+.section,
+.tool-card,
+.overview-hero,
+.stat-card,
+.setting-card,
+.script-card,
+.client-card {
+    border-radius: var(--refresh-radius) !important;
+    border: 1px solid var(--refresh-border) !important;
+    background: color-mix(in srgb, var(--surface, #151a2e) 76%, transparent) !important;
+    box-shadow: var(--refresh-glow) !important;
+}
+
+.tool-card:hover,
+.script-card:hover,
+.client-card:hover,
+.stat-card:hover {
+    border-color: color-mix(in srgb, var(--accent, #7c8cff) 48%, transparent) !important;
+    transform: translateY(-2px);
+}
+
+.tool-card,
+.script-card,
+.client-card,
+.stat-card {
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+/* Hero gets the accent */
+.overview-hero {
+    background:
+        linear-gradient(135deg,
+            color-mix(in srgb, var(--accent, #7c8cff) 20%, transparent),
+            color-mix(in srgb, var(--surface, #151a2e) 88%, transparent) 62%) !important;
+}
+
+.overview-avatar {
+    border-radius: 16px !important;
+    background: linear-gradient(135deg, var(--accent, #7c8cff), var(--blue, #4ee1c1)) !important;
+    color: #08101f !important;
+}
+
+/* ── Headings & type ────────────────────────────────────────────── */
+.no-client-title,
+.overview-username,
+h1, h2 {
+    letter-spacing: -0.015em;
+}
+
+.panel-title,
+.section-title,
+.card-title {
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 11.5px;
+    color: var(--text-tertiary, #7d87a8);
+}
+
+code, pre, .mono {
+    font-variant-ligatures: none;
+}
+
+/* ── Inputs & buttons ───────────────────────────────────────────── */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea,
+select,
+.no-client-search,
+.client-dropdown-search {
+    border-radius: var(--refresh-radius-sm) !important;
+    border: 1px solid var(--refresh-border) !important;
+    background: color-mix(in srgb, var(--bg, #0b1020) 72%, transparent) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--accent, #7c8cff) 70%, transparent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c8cff) 22%, transparent);
+}
+
+button,
+.btn,
+.no-client-add-btn {
+    border-radius: var(--refresh-radius-sm) !important;
+    font-weight: 600;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+button:hover,
+.btn:hover,
+.no-client-add-btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-primary,
+.no-client-add-btn,
+button.primary {
+    background: linear-gradient(135deg, var(--accent, #7c8cff), color-mix(in srgb, var(--blue, #4ee1c1) 55%, var(--accent, #7c8cff))) !important;
+    border-color: transparent !important;
+    color: #07101f !important;
+    box-shadow: 0 12px 30px -18px var(--accent, #7c8cff);
+}
+
+/* ── Status dot: soft pulse for the live indicator ───────────────── */
+.status-dot {
+    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* ── Dropdown ───────────────────────────────────────────────────── */
+.client-dropdown,
+.client-dropdown-menu,
+.popover {
+    border-radius: var(--refresh-radius) !important;
+    border: 1px solid var(--refresh-border) !important;
+    box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9) !important;
+    backdrop-filter: blur(20px);
+}
+
+/* ── Tables / logs ──────────────────────────────────────────────── */
+table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+th {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    color: var(--text-tertiary, #7d87a8);
+}
+
+tr:hover td {
+    background: color-mix(in srgb, var(--accent, #7c8cff) 7%, transparent);
+}
+
+/* ── Status page entry point in the sidebar footer ──────────────── */
+.sidebar-link--status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--accent, #7c8cff);
+}
+
+/* ── Scrollbars ─────────────────────────────────────────────────── */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--accent, #7c8cff) 35%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent, #7c8cff) 32%, transparent);
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+/* ── Phones ─────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+    .topbar {
+        padding: 8px 10px;
+    }
+
+    .card,
+    .panel,
+    .overview-hero,
+    .stat-card,
+    .tool-card {
+        border-radius: var(--refresh-radius-sm) !important;
+    }
+
+    .sidebar {
+        backdrop-filter: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

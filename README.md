@@ -14,6 +14,17 @@ Roblox Executor MCP includes a local web dashboard at:
 http://localhost:16384/
 ```
 
+A second, lighter page is built for phones and support requests:
+
+```text
+http://localhost:16384/status      # live diagnostics, auto-refreshing every 5s
+http://localhost:16384/api/diagnostics   # same data as JSON (token-protected)
+```
+
+`/status` needs no CDN: it shows server mode, uptime, memory, every attached client
+with its last poll age, the tool registry (read-only vs write), recent server-side
+handler errors, and a copy-ready loader snippet built from the current origin.
+
 Use it to see connected Roblox clients, inspect scripts, run tools, view server logs, configure semantic search, and index games for semantic script search.
 
 ## Features
@@ -29,6 +40,7 @@ Use it to see connected Roblox clients, inspect scripts, run tools, view server 
 - **Game Understanding** — Player state snapshot, game GUI inspection, activity tracing, and game system discovery for writing automation scripts.
 - **Anti-Cheat Tools** — Scan games for anti-cheat systems with detailed severity-level reports.
 - **Anti-AFK** — Automatically prevents idle disconnections by responding to the `Player.Idled` event. Keeps you in the game.
+- **Self-diagnostics** — `bridge-diagnostics` MCP tool, `GET /api/diagnostics`, and a CDN-free `/status` page report clients, stale polls, tool counts, and recent handler failures. Tool handlers are wrapped so a crash returns a readable tool error instead of the MCP SDK's bare `Internal error`.
 - **Claude Remote Connector Support** — Works as a secure custom connector in Claude's web interface. See the [Claude Remote Connector Guide](docs/claude-connector.md).
 - **Custom AI Chat** — Built-in chat interface at `/ai` supporting any Anthropic-compatible API with api-key, bearer token, or custom header auth. Screenshot images are passed to the AI as vision content.
 - **Cloudflare Hosting** — Deploy the whole bridge to **Cloudflare Containers** (Worker + your Docker image) or publish a local server through **Cloudflare Tunnel**. Same public HTTPS URL for Roblox, the dashboard, and every AI client. See the [Cloudflare Hosting Guide](docs/setup-cloudflare.md).

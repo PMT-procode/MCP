@@ -6,6 +6,7 @@ import type { WebSocket } from "ws";
 import { HTTP_METHODS, type HttpMethod, type RouteHandler, type WsRouteHandler, } from "./types.js";
 import { isAuthorizedLocalAdminRequest } from "./local-admin.js";
 import { writeAuthorizationServerMetadata, writeProtectedResourceMetadata } from "../oauth/mcp-oauth.js";
+import { recordRouteError } from "../shared/diagnostics.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const routesDir = path.join(__dirname, "routes");
 interface RegisteredHttpRoute {
@@ -115,6 +116,11 @@ export function loadRoutes(): Promise<void> {
     })();
     return loadPromise;
 }
+function escapeRouteError(value: string): string {
+    return value.replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[character] as string));
+}
 export async function dispatchHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url || "/", `http://localhost`);
     if (requiresLocalAdmin(req, url.pathname) &&
@@ -137,10 +143,29 @@ export async function dispatchHttp(req: IncomingMessage, res: ServerResponse): P
                 await route.handler(req, res, url);
             }
             catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
                 console.error(`[Router] Handler error for ${req.method} ${url.pathname}:`, err);
+                recordRouteError(req.method, url.pathname, message);
                 if (!res.headersSent) {
-                    res.writeHead(500);
-                    res.end("Internal server error");
+                    const wantsHtml = (req.headers.accept ?? "").includes("text/html");
+                    if (wantsHtml) {
+                        res.writeHead(500, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+                        res.end(`<!doctype html><meta charset="utf-8"><title>500 — ${url.pathname}</title>` +
+                            `<body style="font-family:system-ui;padding:2rem;background:#0b1020;color:#e6e9f5">` +
+                            `<h1 style="color:#ff7a90">500 — handler failed</h1>` +
+                            `<p><code>${req.method} ${url.pathname}</code></p>` +
+                            `<pre style="background:#151a32;padding:1rem;border-radius:.6rem;overflow:auto">${escapeRouteError(message)}</pre>` +
+                            `<p>Live diagnosis: <a style="color:#8ba4ff" href="/status">/status</a> · raw log: <a style="color:#8ba4ff" href="/api/server-logs">/api/server-logs</a></p></body>`);
+                    }
+                    else {
+                        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+                        res.end(JSON.stringify({
+                            error: "internal_error",
+                            route: `${req.method} ${url.pathname}`,
+                            message,
+                            hint: "Server-side failure. Check /api/server-logs or open /status for a live diagnosis.",
+                        }));
+                    }
                 }
             }
             return;

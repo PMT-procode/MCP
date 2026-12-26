@@ -164,3 +164,14 @@ test("the quickstart ships a copy-paste loader with error reporting", () => {
   assert.match(guide, /\/mobile-connector\.luau/, "checks the served loader URL");
   assert.match(guide, /\[ \]|dính `\[ \]`/, "warns about markdown brackets in the URL");
 });
+
+test("readme and quickstart advertise the status surface", () => {
+  const readme = read("README.md");
+  assert.match(readme, /\/status/);
+  assert.match(readme, /\/api\/diagnostics/);
+  assert.match(readme, /bridge-diagnostics/);
+  assert.match(readme, /no CDN|CDN-free/i);
+  const quickstart = read("docs/quickstart-vi.md");
+  assert.match(quickstart, /## 8\. Trang chẩn đoán/);
+  assert.match(quickstart, /Internal error/);
+});
