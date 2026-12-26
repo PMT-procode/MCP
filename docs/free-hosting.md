@@ -60,6 +60,8 @@ host that keeps the URL.
 Free services have 512 MB RAM / 0.1 CPU, so heavy decompiler workflows are slow;
 MCP tools, the relay, the dashboard, and script inspection work fine.
 
+Vietnamese walkthrough (server URL → Roblox loader → AI client): [Cách dùng](quickstart-vi.md).
+
 ### Render: what goes in each field (there is no "Publish Directory")
 
 `Publish Directory` belongs to **Static Site** services, which only serve files and

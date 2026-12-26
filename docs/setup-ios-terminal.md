@@ -50,6 +50,9 @@ loadstring(game:HttpGet("https://<service>.onrender.com/mobile-connector.luau"))
 
 Claude / MCP clients: `https://<service>.onrender.com/mcp`.
 
+Full Vietnamese walkthrough of the whole flow (health check, loader, OAuth, example
+prompts): [Cách dùng](quickstart-vi.md).
+
 ### 2. SSH from iSH (or Blink/a-Shell) into a free VM
 
 iSH is a perfectly good **terminal** — just not a server host. Use it to run the

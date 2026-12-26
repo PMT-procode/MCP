@@ -67,6 +67,21 @@ test("the iOS terminal guide explains iSH honestly", () => {
   assert.match(read("docs/free-hosting.md"), /setup-ios-terminal\.md/);
 });
 
+test("the Vietnamese quickstart matches the real endpoints and tools", () => {
+  const guide = read("docs/quickstart-vi.md");
+  assert.match(read("README.md"), /docs\/quickstart-vi\.md/, "linked from the README");
+  assert.match(guide, /\/health/);
+  assert.match(guide, /uptimeMs/, "documents the real health payload");
+  assert.match(guide, /\/mobile-connector\.luau/);
+  assert.match(guide, /getgenv\(\)\.MCP_AUTH_TOKEN/);
+  assert.match(guide, /\/mcp\?token=/, "covers clients that cannot send headers");
+  assert.match(guide, /\.well-known|OAuth/, "explains the Claude OAuth path");
+  for (const tool of ["list-clients", "get-game-info", "execute", "remote-spy", "client-screenshot"]) {
+    assert.match(guide, new RegExp(tool), `mentions ${tool}`);
+  }
+  assert.match(guide, /Node ≥ 18/, "keeps the runtime requirement");
+});
+
 test("the guard tests cover the files they claim to", () => {
   for (const file of ["render.yaml", "railway.toml", "docker-compose.yml", "docs/free-hosting.md"]) {
     assert.ok(existsSync(path.join(root, file)), `${file} exists`);

@@ -1,0 +1,145 @@
+# Cách dùng — hướng dẫn nhanh (tiếng Việt)
+
+Toàn bộ luồng chỉ có 3 mảnh, và cả 3 phải trỏ về **cùng một URL**:
+
+```
+Roblox (executor)  ──WS/HTTP──►  Bridge (server này)  ◄──MCP──  AI client (Claude, Cursor, /ai)
+```
+
+Mảnh thứ nhất là script bạn dán vào executor, mảnh thứ hai là server đang chạy
+(Render / Tunnel / máy bạn), mảnh thứ ba là AI.
+
+## 0. Bạn cần có trước
+
+| Thứ | Ghi chú |
+| --- | --- |
+| URL của bridge | `https://<ten>.onrender.com` (Render free) hoặc `https://xxx.trycloudflare.com` (Tunnel) hoặc `http://localhost:16384` (máy bạn). Xem [Free Hosting](free-hosting.md) |
+| `MCP_AUTH_TOKEN` | Chuỗi random bạn tự đặt, đã set trong env của server. Chưa set = server public |
+| Executor | Delta / CodeX / VegaX / Wave / MacSploit… cần `loadstring` + `request` |
+| AI client | Claude (web/app), Cursor, Claude Code, hoặc chat có sẵn tại `<URL>/ai` |
+
+## 1. Kiểm tra server sống
+
+Mở trên trình duyệt:
+
+```text
+<URL>/health
+```
+
+Phải thấy JSON kiểu:
+
+```json
+{ "status": "ok", "role": "primary", "startedAt": 1735000000000, "uptimeMs": 12400, "auth": "enabled" }
+```
+
+- `auth: "disabled"` → bạn chưa set `MCP_AUTH_TOKEN`, ai biết URL cũng điều khiển được.
+- Không mở được → Render free đang ngủ: chờ ~1 phút rồi tải lại (cold start).
+
+## 2. Dán loader vào executor (phía Roblox)
+
+Vào game trước, rồi dán vào executor (hoặc để trong Auto Execute):
+
+```lua
+getgenv().BridgeURL = "https://<ten>.onrender.com"   -- KHÔNG có dấu / ở cuối
+getgenv().MCP_AUTH_TOKEN = "<đúng token trong env>"
+loadstring(game:HttpGet(getgenv().BridgeURL .. "/mobile-connector.luau"))()
+```
+
+Nếu server ở máy bạn: `getgenv().BridgeURL = "localhost:16384"`.
+
+Dấu hiệu thành công: console executor in ra
+`[Mobile MCP] Connected! Client ID: ...`, và
+
+- mở dashboard `<URL>/` → client Roblox của bạn hiện trong danh sách;
+- hoặc để AI gọi tool `list-clients`.
+
+> Chạy lại script lần 2 sẽ không nhân đôi kết nối — loader tự bỏ qua nếu đã nạp
+> (`getgenv().MCP_Loaded`). Muốn nạp lại: `getgenv().MCP_Loaded = nil` rồi chạy lại.
+
+## 3. Nối AI client
+
+### Claude (web / app) — dùng OAuth, không dán `?token=`
+
+1. Claude → **Customize → Connectors → + → Add custom connector**.
+2. URL: `https://<ten>.onrender.com/mcp` (chỉ vậy, không thêm gì).
+3. OAuth Client ID / Secret: **để trống**.
+4. Bấm **Connect** → trang authorize hiện ra → nhập đúng `MCP_AUTH_TOKEN` → **Authorize**.
+5. Trong cuộc hội thoại: **+ → Connectors → bật Roblox MCP**.
+
+Chi tiết + bảng lỗi: [Claude Remote Connector Guide](claude-connector.md).
+
+### Cursor / Claude Code / client tự cấu hình header
+
+```json
+{
+  "mcpServers": {
+    "roblox": {
+      "url": "https://<ten>.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Client không gửi được header (một số bản web) thì dùng query param:
+`https://<ten>.onrender.com/mcp?token=<token>`.
+
+### Không cài gì cả — chat có sẵn
+
+Mở `<URL>/ai`, nhập API key Anthropic-compatible (hoặc dùng endpoint bạn có), chat
+ngay trong dashboard. Ảnh screenshot được truyền cho AI dưới dạng vision.
+
+## 4. Dùng thật — vài câu lệnh mẫu
+
+Nói với AI bằng tiếng Việt, nó tự chọn tool:
+
+| Bạn nói | Tool chạy bên dưới |
+| --- | --- |
+| "Có client Roblox nào đang kết nối không?" | `list-clients` |
+| "Game này tên gì, PlaceId bao nhiêu?" | `get-game-info` |
+| "Cho tôi xem toàn bộ script trong `ReplicatedStorage`" | `get-descendants-tree`, `script-sources` |
+| "Tìm script nào có chữ `Kick`" | `script-grep` |
+| "Đọc nội dung script `ServerScriptService.Main`" | `get-script-content` |
+| "Chạy đoạn code này: `print(game.PlaceId)`" | `execute` |
+| "Tốc độ đi của nhân vật là bao nhiêu?" | `execute` / `get-player-state` |
+| "Chụp màn hình game cho tôi xem" | `client-screenshot` (hoặc `screenshot-window` trên Windows) |
+| "Bật spy remote, log mọi RemoteEvent 30 giây" | `remote-spy` |
+| "Game này có anti-cheat gì?" | `scan-anticheat` |
+| "Bấm nút `Play` trong GUI" | `click-button` / `type-text-box` |
+
+Nguyên tắc an toàn: bắt đầu bằng tool **chỉ đọc** (`list-clients`, `get-game-info`,
+`script-sources`), rồi mới cho phép `execute`. Trong Claude, đặt `execute` /
+`execute-file` / remote spy thành **Ask every time**.
+
+## 5. Chạy bridge ở máy bạn (tuỳ chọn)
+
+```bash
+npm ci && npm run build
+node dist/index.js --http          # http://localhost:16384, stdio nếu bỏ --http
+docker compose up -d               # hoặc bằng Docker
+```
+
+- `node dist/index.js` (không `--http`) = chế độ **stdio** cho Claude Desktop/Cursor
+  chạy local: xem [Claude Desktop](setup-claude-desktop.md), [Cursor](setup-cursor.md).
+- `--http` = mở cổng 16384 để Roblox + AI từ xa cùng vào.
+- `npm run install:harnesses` = installer tương tác (cần Bun), tự ghi config client
+  và in loader cho bạn.
+- Cần Node ≥ 18; máy cũ hơn sẽ dừng ngay với thông báo (xem [iOS Terminal](setup-ios-terminal.md)).
+
+## 6. Lỗi thường gặp
+
+| Triệu chứng | Nguyên nhân | Xử lý |
+| --- | --- | --- |
+| `401 Unauthorized` | token trong client ≠ env server, hoặc dính space khi copy | So lại từng ký tự; xem `docs/free-hosting.md` mục token |
+| Connector "Connected" nhưng AI báo không có client | Roblox chưa nạp loader, hoặc `BridgeURL` sai host | Chạy lại loader; mở `<URL>/` xem client có hiện không |
+| Loader báo lỗi HTTP trong executor | URL thiếu `https://`, hoặc server đang ngủ | Thêm scheme; chờ cold start rồi chạy lại |
+| Executor mobile không có WebSocket | Delta/CodeX một số bản thiếu `WebSocket` | Loader tự fallback sang polling, chỉ chậm hơn |
+| Trang `/` trắng | Đang deploy dở / thiếu asset | Mở `/health` trước; xem log của host |
+| Mọi tool đều timeout | iOS suspend app, hoặc máy host sleep | Giữ app foreground; dùng host không sleep |
+
+## 7. Dùng nhiều client / nhiều máy
+
+- Nhiều Roblox client cùng lúc: `list-clients` → `set-active-client` để chọn cái
+  đang thao tác.
+- Nhiều instance server: chế độ primary/secondary tự bầu, hoặc `--baseurl` để một
+  instance chỉ làm relay về instance chính. Xem [Advanced](advanced.md).
