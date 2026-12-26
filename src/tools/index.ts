@@ -9,6 +9,7 @@ import registerCreateDiagnosticSnapshot from "./impl/clients/create-diagnostic-s
 import registerBridgeDiagnostics from "./impl/clients/bridge-diagnostics.js";
 import registerExecute from "./impl/execution/execute.js";
 import registerExecuteFile from "./impl/execution/execute-file.js";
+import registerRunFlow from "./impl/execution/run-flow.js";
 import registerGetScriptContent from "./impl/inspection/get-script-content.js";
 import registerGetDataByCode from "./impl/inspection/get-data-by-code.js";
 import registerGetConsoleOutput from "./impl/inspection/get-console-output.js";
@@ -44,6 +45,7 @@ export function registerAllTools(mcpServer: McpServer): void {
     registerBridgeDiagnostics(server);
     registerExecute(server);
     registerExecuteFile(server);
+    registerRunFlow(server);
     registerGetScriptContent(server);
     registerGetDataByCode(server);
     registerGetConsoleOutput(server);

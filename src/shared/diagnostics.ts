@@ -2,6 +2,7 @@ import os from "node:os";
 import { getActiveClients, getActiveClientId } from "../bridge/handlers/shared/registry.js";
 import { serverStartTime, MCP_AUTH_TOKEN, WS_PORT, HTTP_MODE, SERVER_NAME } from "../config.js";
 import { getRegisteredTools } from "../tools/safe-register.js";
+import { getMetrics, type MetricsSnapshot } from "./metrics.js";
 
 /**
  * Shared diagnostics snapshot used by both `GET /api/diagnostics` and the
@@ -70,6 +71,7 @@ export interface Diagnostics {
         recent: RouteError[];
         count: number;
     };
+    metrics: MetricsSnapshot;
     hints: string[];
 }
 
@@ -117,6 +119,12 @@ export function buildDiagnostics(): Diagnostics {
         if (client.mobile)
             hints.push(`Client ${client.username || client.clientId} is mobile: WebSocket-era tools fall back to polling, so expect latency.`);
     }
+    const metrics = getMetrics();
+    if (metrics.p95Ms > 5000)
+        hints.push(`Tool latency p95 is ${(metrics.p95Ms / 1000).toFixed(1)}s — mobile executors poll, so long calls are expected; run-flow batches steps into one call.`);
+    if (metrics.errors > 0)
+        hints.push(`${metrics.errors} tool call(s) returned an error this process (see /status → Tool activity).`);
+
     const recentWriteErrors = getRecentRouteErrors().filter((error) => error.path.startsWith("/api/"));
     if (recentWriteErrors.length > 0)
         hints.push(`${recentWriteErrors.length} recent /api/* handler error(s) — open /api/server-logs for the stack.`);
@@ -137,13 +145,14 @@ export function buildDiagnostics(): Diagnostics {
         clients: { count: items.length, activeId: activeId ?? (items[0]?.clientId ?? null), items },
         tools: { total: tools.length, readOnly, write, unannotated: tools.filter((t) => t.readOnly === null).map((t) => t.name) },
         errors: { recent: getRecentRouteErrors(), count: getRecentRouteErrors().length },
+        metrics: getMetrics(),
         hints,
     };
 }
 
 /** Compact text view for the MCP tool. */
 export function formatDiagnostics(diagnostics: Diagnostics): string {
-    const { server, clients, tools, errors, hints } = diagnostics;
+    const { server, clients, tools, errors, metrics, hints } = diagnostics;
     const lines = [
         `# Bridge diagnostics — ${server.name}`,
         `mode: ${server.mode} · port: ${server.port} · auth: ${server.auth} · node ${server.node}`,
@@ -158,6 +167,11 @@ export function formatDiagnostics(diagnostics: Diagnostics): string {
         "",
         `## Tools: ${tools.total} registered (${tools.readOnly} read-only, ${tools.write} write)` +
             (tools.unannotated.length > 0 ? ` — missing readOnlyHint: ${tools.unannotated.join(", ")}` : ""),
+        "",
+        `## Tool activity: ${metrics.calls} call(s), ${metrics.errors} error(s), p50 ${metrics.p50Ms}ms, p95 ${metrics.p95Ms}ms` +
+            (metrics.byTool.length > 0
+                ? `\n` + metrics.byTool.slice(0, 5).map((stat) => `- ${stat.tool}: ${stat.calls} call(s), avg ${stat.avgMs}ms, max ${stat.maxMs}ms${stat.errors ? `, ${stat.errors} error(s)` : ""}`).join("\n")
+                : ""),
         "",
         `## Recent server errors: ${errors.count}`,
         ...(errors.count === 0
