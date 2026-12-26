@@ -28,3 +28,21 @@ test("documentation calls out the quoting trap", () => {
   assert.match(read("docs/quickstart-vi.md"), /ngoặc kép/);
   assert.match(read("docs/free-hosting.md"), /loses the leading zero/);
 });
+
+test("the loader explains registration failures instead of printing nothing useful", () => {
+  const source = read("connector-src/mobile-connector.luau");
+  assert.match(source, /Failed to register with server" \.\. \(registerDetail/, "includes the HTTP detail");
+  assert.match(source, /401 = token mismatch/, "explains 401");
+  assert.match(source, /this executor blocks HTTP from this instance/, "explains a missing response");
+  assert.match(source, /needs ~1 minute to wake up/, "explains a sleeping free host");
+  assert.equal(read("mobile-connector.luau"), source, "served copy stays in sync");
+});
+
+test("multiple clients are documented as supported", () => {
+  const quickstart = read("docs/quickstart-vi.md");
+  assert.match(quickstart, /Nhiều client \/ nhiều acc/);
+  assert.match(quickstart, /không có giới hạn số client|hỗ trợ nhiều client/);
+  assert.match(quickstart, /set-active-client/);
+  assert.match(quickstart, /dual-app|clone/);
+  assert.match(read("docs/setup-mobile.md"), /Multiple accounts \/ multiple clients/);
+});

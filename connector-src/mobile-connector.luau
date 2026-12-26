@@ -1508,6 +1508,7 @@ local function Connect()
         attempts = attempts + 1
         if attempts >= maxAttempts then
             print("[Mobile MCP] Failed to connect to bridge server at " .. BridgeURL .. " after " .. maxAttempts .. " attempts")
+            print("[Mobile MCP] Open " .. BridgeBase() .. "/health in a browser: a free host (Render) that went idle needs ~1 minute to wake up, then run this script again.")
             return false
         end
         task.wait(retryDelay)
@@ -1515,21 +1516,35 @@ local function Connect()
     end
 
     local clientId = nil
-    pcall(function()
+    local registerDetail = nil
+    local registerOk = pcall(function()
         local regResponse = HTTPRequest({
             Url = BridgeBase() .. "/register",
             Method = "POST",
             Headers = AuthHeaders(),
             Body = HttpService:JSONEncode(GetRegistrationInfo()),
         })
-        if regResponse.StatusCode == 200 and regResponse.Body then
+        local statusCode = tonumber(regResponse and regResponse.StatusCode) or 0
+        if statusCode == 200 and regResponse.Body then
             local regData = HttpService:JSONDecode(regResponse.Body)
             clientId = regData.clientId
+        else
+            registerDetail = "HTTP " .. tostring(statusCode) .. " " .. tostring(regResponse and regResponse.Body or "")
         end
     end)
+    if not registerOk and not registerDetail then
+        registerDetail = "the HTTP client itself failed (executor blocked the request?)"
+    end
 
     if not clientId then
-        print("[Mobile MCP] Failed to register with server")
+        print("[Mobile MCP] Failed to register with server" .. (registerDetail and (" (" .. registerDetail .. ")") or ""))
+        local detail = tostring(registerDetail or "")
+        if string.find(detail, "401", 1, true) then
+            print("[Mobile MCP] 401 = token mismatch. MCP_AUTH_TOKEN here must equal the server's value, in quotes (04102012 stays 04102012).")
+        elseif string.find(detail, "HTTP 0", 1, true) or string.find(detail, "itself failed", 1, true) then
+            print("[Mobile MCP] No HTTP response: the host is asleep/unreachable, or this executor blocks HTTP from this instance.")
+            print("[Mobile MCP] Check " .. BridgeBase() .. "/health in a browser first, then run again.")
+        end
         return false
     end
 
