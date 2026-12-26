@@ -108,6 +108,7 @@ If you prefer to configure a client yourself, use the setup guide for your clien
 | **Mobile**     | [**Mobile Setup Guide**](docs/setup-mobile.md) |
 | **Cloudflare** | [**Cloudflare Hosting Guide**](docs/setup-cloudflare.md) |
 | **Free hosting ($0)** | [**Free Hosting Guide**](docs/free-hosting.md) |
+| **iPhone / iSH / terminal** | [**iOS Terminal Guide**](docs/setup-ios-terminal.md) |
 
 ### 3. Connect from Roblox
 

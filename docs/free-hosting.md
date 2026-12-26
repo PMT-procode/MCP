@@ -74,6 +74,11 @@ Pair it with a Cloudflare Tunnel or Tailscale for remote access.
 
 On Android without Docker, use Termux: `bash termux-setup.sh && bash termux-start.sh --cf`.
 
+**iPhone?** iSH cannot run this bridge — the emulator only supports Node.js 12-14
+(newer builds die with `Illegal instruction`) — so the phone-only $0 route is
+Render's free tier, or using iSH/Blink as an SSH client for a free VM. Details and
+commands: [iOS Terminal Guide](setup-ios-terminal.md).
+
 ## Anything to watch on free hosts
 
 - **Set `MCP_AUTH_TOKEN`.** Free URLs are public; the token protects `/mcp`,
