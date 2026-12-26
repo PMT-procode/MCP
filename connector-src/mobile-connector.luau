@@ -172,6 +172,14 @@ local function BridgeBase()
 end
 
 local AuthToken = getgenv().MCP_AUTH_TOKEN or getgenv().mcp_auth_token
+if AuthToken ~= nil and type(AuthToken) ~= "string" then
+    print("[Mobile MCP] MCP_AUTH_TOKEN must be a string in quotes; got a " .. type(AuthToken) .. " (" .. tostring(AuthToken) .. ").")
+    print("[Mobile MCP] A Lua number drops leading zeros (04102012 becomes 4102012), so auth would fail. Quote it: MCP_AUTH_TOKEN = \"04102012\"")
+    AuthToken = tostring(AuthToken)
+end
+if AuthToken ~= nil and AuthToken ~= "" and #AuthToken < 12 then
+    print("[Mobile MCP] Warning: this auth token is short (" .. tostring(#AuthToken) .. " chars) and the URL is public; use a long random value.")
+end
 
 local function AuthHeaders(extra)
     local headers = extra or {}
