@@ -23,7 +23,9 @@ const packageJson = JSON.parse(read("package.json"));
 const container = wrangler.containers?.[0] ?? {};
 
 test("wrangler.jsonc describes a complete Cloudflare Containers deployment", () => {
-  assert.equal(wrangler.name, "roblox-mcp");
+  // Workers Builds overrides the name with the connected Worker's name, so any
+  // valid Worker name is acceptable — it just has to be a legal identifier.
+  assert.match(wrangler.name, /^[a-z0-9][a-z0-9-]{1,62}$/);
   assert.equal(wrangler.main, "cloudflare/src/index.ts");
   assert.ok(existsSync(path.join(root, wrangler.main)), "Worker entry point exists");
   assert.match(wrangler.compatibility_date, /^\d{4}-\d{2}-\d{2}$/);
@@ -79,6 +81,19 @@ test("the Worker forwards traffic to one stateful container", () => {
   assert.match(workerSource, /CONTAINER_ENV_KEYS/);
   const inlinedSecrets = workerSource.match(/(sk-[A-Za-z0-9]{16,}|Bearer\s+[A-Za-z0-9._-]{20,})/g);
   assert.equal(inlinedSecrets, null, "no credentials are committed to the Worker");
+});
+
+test("the runtime image stays lean", () => {
+  // Build-only tooling must not land in the deployed image: no devDependencies
+  // in `dependencies`, and the image installs with --omit=dev.
+  for (const buildOnly of ["@opentui/core", "typescript", "wrangler", "@cloudflare/workers-types"]) {
+    assert.equal(packageJson.dependencies[buildOnly], undefined, `${buildOnly} is not a runtime dependency`);
+    assert.ok(packageJson.devDependencies[buildOnly], `${buildOnly} is a devDependency`);
+  }
+  assert.match(dockerfileFlat, /npm ci --omit=dev/);
+  assert.match(dockerfileFlat, /FROM node:22-slim AS build/);
+  assert.match(dockerfileFlat, /FROM node:22-slim AS runtime/);
+  assert.doesNotMatch(dockerfileFlat, /FROM node:22-slim AS runtime[^]*?COPY \. \./, "source tree is not copied into the runtime stage");
 });
 
 test("the runtime port, image port, and probes agree", () => {

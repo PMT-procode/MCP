@@ -95,6 +95,36 @@ rest of the `CUSTOM_AI_*` family. Anything not on that list stays in the Worker.
 npx wrangler secret put CUSTOM_AI_API_KEY --config wrangler.jsonc
 ```
 
+### 3b. Preflight the Containers entitlement
+
+Containers are a separate capability on the account, and `wrangler deploy` checks
+it with `/accounts/<account-id>/containers/me`. Run the same check locally:
+
+```bash
+npx wrangler whoami          # account id + token scopes
+npx wrangler containers list # must succeed
+```
+
+If `containers list` fails (403/401, or `A request to the Cloudflare API
+(/accounts/…/containers/me) failed`), the deploy will fail the same way, even
+though the Worker and the Docker image build fine. Fix it before deploying:
+
+1. The account must be on the **Workers Paid** plan, and Containers must be
+   enabled for it — open **Workers & Pages → Containers** in the dashboard once.
+2. If you deploy from CI/Workers Builds, the build's internal token may not carry
+   the Containers scope. Deploy from your own machine with an API token that has:
+   *Account* → **Workers Containers: Edit**, **Workers Scripts: Edit**,
+   **Account Settings: Read**, plus **Workers R2 Storage: Edit** and
+   **Durable Objects: Edit**:
+
+   ```bash
+   CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… npm run cf:deploy
+   ```
+
+3. Alternatively, create the Container application once from a machine that has
+   Docker (`npm run cf:deploy`), and keep Git-connected builds for Worker-only
+   changes afterwards.
+
 ### 4. Deploy
 
 ```bash
@@ -181,10 +211,13 @@ What the build environment does, and why it works here:
 2. Runs the deploy command, which builds the `linux/amd64` image from
    `./Dockerfile` and attaches it to the Durable Object.
 
-> **Image builds need Docker.** If the Cloudflare build log stops at the image
-> step (for example `The Docker CLI is needed to build the configured image
-> before deploying`), that build environment cannot build container images.
-> Build and push the image once from a machine that has Docker, then pin the
+> **Name mismatch warning.** Wrangler prints
+> `Failed to match Worker name … CI system expected "<name>"` when `name` in
+> `wrangler.jsonc` differs from the Worker you connected. The build continues
+> (Cloudflare overrides the name) but you can silence it by renaming the key.
+>
+> **If the image step itself fails** (`The Docker CLI is needed to build the
+> configured image`), push the image from a machine that has Docker and pin the
 > digest so Git builds only ship Worker code:
 >
 > ```bash
@@ -284,7 +317,9 @@ including the dashboard, the decompiler, and the AI chat.
 | Dashboard shows no clients | The loader runs on the **Roblox client**; make sure `BridgeURL` has no `https://` prefix and the token matches |
 | Container keeps restarting | Raise `CONTAINER_INSTANCE_TYPE` or `CONTAINER_IDLE_TIMEOUT_MS`, then `npm run cf:deploy` |
 | Build log: `lockfile had changes, but lockfile is frozen` | Run `npm install && bun install`, commit both lockfiles (`bun.lock`, `package-lock.json`) |
-| Build log stops at the image step (`Docker CLI is needed…`) | The CI image builder is unavailable; push the image yourself (`wrangler containers push`) and pin the digest, see *Deploying from Git* |
+| `A request to the Cloudflare API (/accounts/…/containers/me) failed` after the image builds | Containers are not enabled for the account, or the deploying token lacks the Containers scope — see *Preflight the Containers entitlement*; verify with `npx wrangler containers list` |
+| `Failed to match Worker name … expected "x"` | Rename `name` in `wrangler.jsonc` to the Worker you connected (harmless warning otherwise) |
+| Build log stops at the image step (`Docker CLI is needed…`) | Push the image yourself (`wrangler containers push`) and pin the digest, see *Deploying from Git* |
 | Build log: `error TS…` only in Workers Builds | The bun-resolved tree drifted from npm; re-pin versions and regenerate both lockfiles, then `npm run check` |
 | Costs higher than expected | Lower the instance type, shorten `CONTAINER_IDLE_TIMEOUT_MS`, and stop traffic you do not need |
 

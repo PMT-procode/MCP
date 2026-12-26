@@ -2,11 +2,14 @@
 #
 # Roblox MCP bridge image.
 #
-# Runs on any Node 20 host (Docker, Railway, Render) and is the image that
+# Runs on any Node 20+ host (Docker, Railway, Render) and is the image that
 # Cloudflare Containers builds from `wrangler.jsonc`. Build for the architecture
 # you deploy to; Cloudflare Containers require linux/amd64:
 #
 #   docker build --platform linux/amd64 -t roblox-mcp .
+#
+# Node 22 LTS: the app targets ES2022 and current tooling (wrangler, miniflare,
+# undici) requires >= 22.19, so the image stays warning-free.
 #
 # The bridge listens on $PORT (default 16384) on 0.0.0.0 and serves:
 #   /health                  unauthenticated liveness probe
@@ -14,7 +17,7 @@
 #   /mobile-connector.luau   Roblox executor loader
 #   /                        dashboard
 
-FROM node:20-slim AS build
+FROM node:22-slim AS build
 
 WORKDIR /app
 
@@ -24,7 +27,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM node:20-slim AS runtime
+FROM node:22-slim AS runtime
 
 WORKDIR /app
 
