@@ -4,6 +4,7 @@ import { describeResponse, sendAndWait } from "../../factory.js";
 export default function register(server: McpServer): void {
     server.registerTool("click-button", {
         title: "Click a GuiButton",
+        annotations: { readOnlyHint: false },
         description: "Click a Roblox TextButton or ImageButton by firing its GUI signals. Use when direct UI activation is needed inside the active client.",
         inputSchema: z.object({
             path: z.string().describe("The instance path to the Button"),

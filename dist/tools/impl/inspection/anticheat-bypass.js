@@ -4,6 +4,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server) {
     server.registerTool("anticheat-bypass", {
         title: "Generate anti-cheat bypass script",
+        annotations: { readOnlyHint: false },
         description: "Detects anti-cheat systems in the game and generates a bypass script tailored to what was found. The bypass handles: kick/ban prevention (hooks Player:Kick), speed/position spoofing (hooks WalkSpeed/JumpPower/HipHeight reads), executor detection hiding (spoofs identifyexecutor/getrenv/getgc), remote report blocking (blocks FireServer calls to report/flag/kick remotes), velocity spoofing, and property change interception. Checks executor capabilities (hookmetamethod, hookfunction, newcclosure, setreadonly) and only generates code the executor can run. Returns the bypass code for review before execution. Call scan-anticheat first for a detailed report.",
         inputSchema: z.object({
             mode: z

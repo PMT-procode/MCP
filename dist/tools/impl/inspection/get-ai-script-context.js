@@ -4,6 +4,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server) {
     server.registerTool("get-ai-script-context", {
         title: "Get Read-Only AI Script Context",
+        annotations: { readOnlyHint: true },
         description: "Build a compact, read-only context brief before proposing a Roblox script. It collects the current game metadata, player state, visible UI elements, and discovered game-system candidates, then includes evidence-based authoring guidance. This tool does not execute code, invoke remotes, click UI, move the player, or alter game state. Use it before drafting code so suggestions can reference the actual game rather than assumptions.",
         inputSchema: z.object({
             goal: z

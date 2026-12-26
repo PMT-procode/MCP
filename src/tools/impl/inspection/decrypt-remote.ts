@@ -290,6 +290,7 @@ return HttpService:JSONEncode(results)
 function register(server: McpServer): void {
     server.registerTool("decrypt-remote", {
         title: "Decrypt and analyze encrypted Roblox remotes",
+        annotations: { readOnlyHint: false },
         description: "Find, hook, and capture encrypted/obfuscated RemoteEvents and RemoteFunctions. scan: discovers remotes and detects encryption patterns + decryption functions in scripts. hook: installs hooks on a specific remote to capture decrypted arguments for a duration. capture: reads captured data from active hooks. dump: lists all remotes with metadata. Use scan first to identify encrypted remotes and their decryption functions.",
         inputSchema
     }, async (input: z.infer<typeof inputSchema>) => {

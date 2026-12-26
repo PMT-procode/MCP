@@ -5,6 +5,7 @@ import { maxOutputCharsSchema, threadContextSchema } from "../../schemas.js";
 export default function register(server: McpServer): void {
     server.registerTool("get-data-by-code", {
         title: "Get data by code",
+        annotations: { readOnlyHint: false },
         description: "Execute Luau in the active Roblox client and return serialized raw Lua values. Prefer the specialized tools (search-instances, get-descendants-tree, get-script-content, script-grep) for exploration; use this only for small, targeted value probes. The code must return values; do not manually JSON-encode them.",
         inputSchema: z.object({
             code: z

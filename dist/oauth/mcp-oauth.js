@@ -111,7 +111,7 @@ export function writeProtectedResourceMetadata(req, res) {
     writeJson(res, 200, {
         resource: getMcpResourceUrl(req),
         authorization_servers: [baseUrl],
-        scopes_supported: ["mcp"],
+        scopes_supported: ["mcp", "offline_access"],
         bearer_methods_supported: ["header"],
         resource_name: "Roblox MCP",
         resource_documentation: `${baseUrl}/mcp-info`,
@@ -132,7 +132,7 @@ export function writeAuthorizationServerMetadata(req, res) {
         grant_types_supported: ["authorization_code", "refresh_token"],
         token_endpoint_auth_methods_supported: ["none"],
         code_challenge_methods_supported: ["S256"],
-        scopes_supported: ["mcp"],
+        scopes_supported: ["mcp", "offline_access"],
     });
 }
 function validRedirectUri(value) {

@@ -99,6 +99,7 @@ If you prefer to configure a client yourself, use the setup guide for your clien
 | Cursor         | [Setup Guide](docs/setup-cursor.md)         |
 | Claude Desktop | [Setup Guide](docs/setup-claude-desktop.md) |
 | **Claude (Web / Mobile / Remote)** | [**Remote Connector Guide**](docs/claude-connector.md) |
+| **ChatGPT (Web)** | [**ChatGPT Connector Guide**](docs/chatgpt-connector.md) |
 | Claude Code    | [Setup Guide](docs/setup-claude-code.md)    |
 | Codex CLI      | [Setup Guide](docs/setup-codex.md)          |
 | Windsurf       | [Setup Guide](docs/setup-windsurf.md)       |

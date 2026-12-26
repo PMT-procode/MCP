@@ -14,6 +14,7 @@ function formatDuration(ms) {
 export default function register(server) {
     server.registerTool("create-diagnostic-snapshot", {
         title: "Create Read-Only Diagnostic Snapshot",
+        annotations: { readOnlyHint: false },
         description: "Collects a read-only troubleshooting snapshot for the active client: bridge health, current session identifiers, game metadata, player state, and recent console output. It does not execute code, alter game state, or capture a screenshot.",
     }, async () => {
         const target = resolveTargetClient(getActiveClientId());

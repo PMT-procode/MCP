@@ -5,6 +5,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server: McpServer): void {
     server.registerTool("get-console-output", {
         title: "Get the roblox developer console output from the Roblox Game Client",
+        annotations: { readOnlyHint: true },
         description: "Read recent Roblox developer console logs from the active client. Use limit and logsOrder to control volume and ordering.",
         inputSchema: z.object({
             limit: z

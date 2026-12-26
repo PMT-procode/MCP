@@ -9,6 +9,7 @@ const CONNECTOR_RAW_URL =
 export default function register(server: McpServer): void {
     server.registerTool("get-loadstring", {
         title: "Get Connector Loadstring",
+        annotations: { readOnlyHint: true },
         description:
             "Returns the Luau loadstring to paste into your executor (e.g. Delta on mobile) to connect this client to the MCP bridge. " +
             "Optionally pass a bridgeHost to override the default localhost:PORT address — useful when the server is on a different machine or tunnel.",

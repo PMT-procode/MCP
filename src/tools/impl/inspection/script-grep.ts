@@ -103,6 +103,7 @@ function formatResults(totalMatches: number, matches: ScriptMatch[], limited: bo
 export default function register(server: McpServer): void {
     server.registerTool("script-grep", {
         title: "Grep across all scripts in the game",
+        annotations: { readOnlyHint: true },
         description: "Search decompiled Roblox scripts with JavaScript regex or literal string matching. Use for exact identifiers or code patterns; use semantic-search-scripts when behavior is known but names are not.",
         inputSchema: z.object({
             query: z

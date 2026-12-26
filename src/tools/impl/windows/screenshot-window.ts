@@ -6,6 +6,7 @@ import { isSupported, performScreenshot, type ScreenshotResult, } from "../../..
 export default function register(server: McpServer): void {
     server.registerTool("screenshot-window", {
         title: "Take a screenshot of a Roblox window",
+        annotations: { readOnlyHint: true },
         description: "Capture an actual OS screenshot of a Roblox window via Windows APIs. Returns a downscaled JPEG to limit vision-token cost. Provide pid when multiple windows are open; secondary servers relay capture to the primary host.",
         inputSchema: z.object({
             pid: z
