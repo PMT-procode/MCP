@@ -1,0 +1,57 @@
+{
+  // Cloudflare deployment for the Roblox MCP bridge.
+  // Guide: docs/setup-cloudflare.md
+  // Deploy: npm run cf:deploy
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "roblox-mcp",
+  "main": "cloudflare/src/index.ts",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  // Non-secret settings. Secrets (MCP_AUTH_TOKEN, AI keys) are added with
+  // `npm run cf:secret` / `wrangler secret put` and are never written here.
+  "vars": {
+    "CONTAINER_INSTANCE_TYPE": "basic",
+    "CONTAINER_IDLE_TIMEOUT_MS": "3600000"
+  },
+  "containers": [
+    {
+      // The Node bridge runs unchanged from the repository Dockerfile.
+      "name": "roblox-mcp",
+      "class_name": "RobloxMcpContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile",
+          "build_context": "."
+        }
+      },
+      // The bridge is stateful: Roblox clients, MCP sessions, and script caches
+      // live in one process. A Durable Object-managed container is pinned to
+      // one named instance, so the sizing is chosen in cloudflare/src/index.ts
+      // (CONTAINER_INSTANCE_TYPE, default "basic").
+      "observability": {
+        "logs": {
+          "enabled": true
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROBLOX_MCP",
+        "class_name": "RobloxMcpContainer"
+      }
+    ]
+  },
+  "exports": {
+    "RobloxMcpContainer": {
+      "type": "durable-object",
+      "storage": "sqlite",
+      "container": "roblox-mcp"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerAllTools } from "../tools/index.js";
+let client = null;
+let connected = false;
+export async function initMcpClient() {
+    if (client && connected)
+        return client;
+    const internalServer = new McpServer({ name: "roblox-mcp-internal", version: "2.0.0" }, {
+        instructions: "Internal MCP server for DeepSeek agent. Provides the same tools as the main server.",
+    });
+    registerAllTools(internalServer);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    client = new Client({ name: "deepseek-agent", version: "1.0.0" }, { capabilities: {} });
+    await internalServer.connect(serverTransport);
+    await client.connect(clientTransport);
+    connected = true;
+    console.error("[DeepSeek] In-memory MCP client connected to internal server.");
+    return client;
+}
+export function getMcpClient() {
+    return connected ? client : null;
+}
