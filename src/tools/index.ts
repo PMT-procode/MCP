@@ -6,6 +6,7 @@ import registerGetConnectorHealth from "./impl/clients/get-connector-health.js";
 import registerGetLoadstring from "./impl/clients/get-loadstring.js";
 import registerGetSessionAlerts from "./impl/clients/get-session-alerts.js";
 import registerCreateDiagnosticSnapshot from "./impl/clients/create-diagnostic-snapshot.js";
+import registerBridgeDiagnostics from "./impl/clients/bridge-diagnostics.js";
 import registerExecute from "./impl/execution/execute.js";
 import registerExecuteFile from "./impl/execution/execute-file.js";
 import registerGetScriptContent from "./impl/inspection/get-script-content.js";
@@ -30,7 +31,9 @@ import registerTypeTextBox from "./impl/gui/type-text-box.js";
 import registerClickButton from "./impl/gui/click-button.js";
 import registerScreenshotWindow from "./impl/windows/screenshot-window.js";
 import registerListRobloxWindows from "./impl/windows/list-roblox-windows.js";
-export function registerAllTools(server: McpServer): void {
+import { guardToolErrors } from "./safe-register.js";
+export function registerAllTools(mcpServer: McpServer): void {
+    const server = guardToolErrors(mcpServer);
     registerSetActiveClient(server);
     registerListClients(server);
     registerGetClientCapabilities(server);
@@ -38,6 +41,7 @@ export function registerAllTools(server: McpServer): void {
     registerGetLoadstring(server);
     registerGetSessionAlerts(server);
     registerCreateDiagnosticSnapshot(server);
+    registerBridgeDiagnostics(server);
     registerExecute(server);
     registerExecuteFile(server);
     registerGetScriptContent(server);

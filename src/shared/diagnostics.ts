@@ -1,0 +1,172 @@
+import os from "node:os";
+import { getActiveClients, getActiveClientId } from "../bridge/handlers/shared/registry.js";
+import { serverStartTime, MCP_AUTH_TOKEN, WS_PORT, HTTP_MODE, SERVER_NAME } from "../config.js";
+import { getRegisteredTools } from "../tools/safe-register.js";
+
+/**
+ * Shared diagnostics snapshot used by both `GET /api/diagnostics` and the
+ * `bridge-diagnostics` MCP tool, so the dashboard, the AI, and the operator all
+ * see the same numbers.
+ */
+
+export interface RouteError {
+    at: number;
+    method: string;
+    path: string;
+    message: string;
+}
+
+const recentRouteErrors: RouteError[] = [];
+
+export function recordRouteError(method: string, path: string, message: string): void {
+    recentRouteErrors.push({ at: Date.now(), method, path, message });
+    if (recentRouteErrors.length > 25)
+        recentRouteErrors.splice(0, recentRouteErrors.length - 25);
+}
+
+export function getRecentRouteErrors(): RouteError[] {
+    return recentRouteErrors.slice(-25).reverse();
+}
+
+export interface DiagnosticsClient {
+    clientId: string;
+    username: string;
+    placeId: number;
+    placeName: string;
+    jobId: string;
+    executor?: string;
+    platform?: string;
+    mobile: boolean;
+    transport: string;
+    lastPollAgeMs: number | null;
+    active: boolean;
+}
+
+export interface Diagnostics {
+    server: {
+        name: string;
+        mode: "http" | "stdio";
+        port: number;
+        auth: "enabled" | "disabled";
+        startedAt: number;
+        uptimeMs: number;
+        node: string;
+        platform: string;
+        memoryMb: number;
+        pid: number;
+    };
+    clients: {
+        count: number;
+        activeId: string | null;
+        items: DiagnosticsClient[];
+    };
+    tools: {
+        total: number;
+        readOnly: number;
+        write: number;
+        unannotated: string[];
+    };
+    errors: {
+        recent: RouteError[];
+        count: number;
+    };
+    hints: string[];
+}
+
+const TOOL_STALL_MS = 45_000;
+
+export function buildDiagnostics(): Diagnostics {
+    const now = Date.now();
+    const active = getActiveClients();
+    const activeId = getActiveClientId() ?? null;
+
+    const items: DiagnosticsClient[] = active.map((client) => {
+        const lastPoll = (client as { lastHttpPoll?: number; lastRegistrationAt?: number }).lastHttpPoll
+            ?? (client as { lastRegistrationAt?: number }).lastRegistrationAt
+            ?? null;
+        const age = typeof lastPoll === "number" ? Math.max(0, now - lastPoll) : null;
+        return {
+            clientId: client.clientId,
+            username: client.username,
+            placeId: client.placeId,
+            placeName: client.placeName,
+            jobId: client.jobId,
+            executor: client.executor,
+            platform: client.platform,
+            mobile: Boolean(client.mobile),
+            transport: client.transport,
+            lastPollAgeMs: age,
+            active: age === null ? true : age < TOOL_STALL_MS,
+        };
+    });
+
+    const tools = getRegisteredTools();
+    const readOnly = tools.filter((tool) => tool.readOnly === true).length;
+    const write = tools.filter((tool) => tool.readOnly === false).length;
+
+    const hints: string[] = [];
+    if (!HTTP_MODE)
+        hints.push("Server is in stdio mode: HTTP endpoints and the Roblox connector need --http.");
+    if (!MCP_AUTH_TOKEN)
+        hints.push("MCP_AUTH_TOKEN is unset, so /mcp and the relay are public. Set it before sharing the URL.");
+    if (items.length === 0)
+        hints.push("No Roblox client attached: run the loader in the executor (BridgeURL + MCP_AUTH_TOKEN) and call list-clients.");
+    for (const client of items) {
+        if (!client.active)
+            hints.push(`Client ${client.username || client.clientId} has not polled for ${Math.round((client.lastPollAgeMs ?? 0) / 1000)}s — the executor or app was probably suspended.`);
+        if (client.mobile)
+            hints.push(`Client ${client.username || client.clientId} is mobile: WebSocket-era tools fall back to polling, so expect latency.`);
+    }
+    const recentWriteErrors = getRecentRouteErrors().filter((error) => error.path.startsWith("/api/"));
+    if (recentWriteErrors.length > 0)
+        hints.push(`${recentWriteErrors.length} recent /api/* handler error(s) — open /api/server-logs for the stack.`);
+
+    return {
+        server: {
+            name: SERVER_NAME,
+            mode: HTTP_MODE ? "http" : "stdio",
+            port: WS_PORT,
+            auth: MCP_AUTH_TOKEN ? "enabled" : "disabled",
+            startedAt: serverStartTime,
+            uptimeMs: Math.max(0, now - serverStartTime),
+            node: process.versions.node,
+            platform: `${os.platform()} ${os.release()} ${os.arch()}`,
+            memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+            pid: process.pid,
+        },
+        clients: { count: items.length, activeId: activeId ?? (items[0]?.clientId ?? null), items },
+        tools: { total: tools.length, readOnly, write, unannotated: tools.filter((t) => t.readOnly === null).map((t) => t.name) },
+        errors: { recent: getRecentRouteErrors(), count: getRecentRouteErrors().length },
+        hints,
+    };
+}
+
+/** Compact text view for the MCP tool. */
+export function formatDiagnostics(diagnostics: Diagnostics): string {
+    const { server, clients, tools, errors, hints } = diagnostics;
+    const lines = [
+        `# Bridge diagnostics — ${server.name}`,
+        `mode: ${server.mode} · port: ${server.port} · auth: ${server.auth} · node ${server.node}`,
+        `uptime: ${Math.floor(server.uptimeMs / 1000)}s · rss: ${server.memoryMb} MB · pid: ${server.pid} · ${server.platform}`,
+        "",
+        `## Clients (${clients.count})${clients.activeId ? ` — active: ${clients.activeId}` : ""}`,
+        ...(clients.items.length === 0
+            ? ["(none) Run the loader in the executor and call list-clients."]
+            : clients.items.map((client) => `- ${client.username || "Unknown"} · ${client.placeName} (${client.placeId}) · ${client.transport}` +
+                `${client.executor ? ` · ${client.executor}` : ""}${client.mobile ? " · mobile" : ""}` +
+                ` · ${client.active ? "alive" : "STALE"}${client.lastPollAgeMs !== null ? ` (last poll ${Math.round(client.lastPollAgeMs / 1000)}s ago)` : ""}`)),
+        "",
+        `## Tools: ${tools.total} registered (${tools.readOnly} read-only, ${tools.write} write)` +
+            (tools.unannotated.length > 0 ? ` — missing readOnlyHint: ${tools.unannotated.join(", ")}` : ""),
+        "",
+        `## Recent server errors: ${errors.count}`,
+        ...(errors.count === 0
+            ? ["(none)"]
+            : errors.recent.slice(0, 5).map((error) => `- ${new Date(error.at).toISOString()} ${error.method} ${error.path}: ${error.message.slice(0, 160)}`)),
+    ];
+    if (hints.length > 0) {
+        lines.push("", "## Hints");
+        lines.push(...hints.map((hint) => `- ${hint}`));
+    }
+    return lines.join("\n");
+}

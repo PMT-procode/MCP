@@ -189,6 +189,7 @@ docker compose up -d               # hoặc bằng Docker
 | Executor mobile không có WebSocket | Delta/CodeX một số bản thiếu `WebSocket` | Loader tự fallback sang polling, chỉ chậm hơn |
 | Trang `/` trắng | Đang deploy dở / thiếu asset | Mở `/health` trước; xem log của host |
 | Mọi tool đều timeout | iOS suspend app, hoặc máy host sleep | Giữ app foreground; dùng host không sleep |
+| Tool báo `Internal error` / `internal_error` | Trước đây handler throw thì SDK trả `-32603` trống rỗng | Bản mới bọc mọi tool: lỗi giờ ghi rõ tên tool + nguyên nhân. Xem thêm `<URL>/status` và `/api/diagnostics` để biết client còn sống hay không |
 | ChatGPT trả "Không thể hiển thị phản hồi này" + link *Quyền truy cập tin cậy* | Policy an ninh mạng của OpenAI (executor/remote spy đọc như tool tấn công), **không phải lỗi connector** | Hỏi bằng tool read-only trước (`list-clients`, `get-game-info`), nói rõ đây là game/client của bạn, tránh chữ "bypass/hook/evade". Bước ghi chuyển sang `<URL>/ai`, Claude hoặc Cursor. Chi tiết: [ChatGPT guide](chatgpt-connector.md#không-thể-hiển-thị-phản-hồi-này--i-cant-show-this-response-cyber-policy) |
 | Không thấy plugin Roblox MCP trong ChatGPT | Chưa **Install**, còn **Draft**, tạo ở personal settings, hoặc không phải Owner/Admin | Kiểm 4 nơi: `chatgpt.com/plugins`, admin.openai.com → Plugins → *Enabled* & *Drafts*, Settings → Apps → *Enabled Apps* (nhãn **Dev**). Trống cả 4 = plugin chưa được tạo (scan tools fail) → chạy `check-connector.mjs`. Thứ tự đúng: **admin console → Publish → Settings → Plugins → Install → chat mới → `@`**. Chi tiết: [ChatGPT guide](chatgpt-connector.md#i-created-it-but-i-cant-see-the-plugin) |
 | Plugin tạo xong nhưng báo lỗi scan tools | Server unreachable / 401 / thiếu metadata OAuth | Chạy `node scripts/check-connector.mjs https://<host> <token>` để biết chính xác dòng nào sai |
@@ -226,7 +227,20 @@ nhiều bản clone **không có executor** hoặc bị sandbox (không gọi đ
 chia sẻ `getgenv()`). Nếu acc 2 vẫn không nối: dùng 2 thiết bị (hoặc 1 PC + 1 điện
 thoại) — đó là giới hạn của executor, không phải của bridge.
 
-## 8. Nhiều instance server
+## 8. Trang chẩn đoán `/status`
+
+Mở `<URL>/status` (không cần CDN, chạy tốt trên điện thoại):
+
+- server: mode, port, node, uptime, RAM;
+- **clients**: mỗi client kèm thời điểm poll cuối, nhãn `STALE` nếu quá 45s;
+- tools: tổng số, bao nhiêu read-only / write;
+- **lỗi handler gần đây** của server (thay cho màn hình trắng 500);
+- snippet loader dựng sẵn theo đúng origin đang mở.
+
+Cùng dữ liệu dạng JSON: `<URL>/api/diagnostics` (cần `Authorization: Bearer <token>`).
+Trong AI chỉ cần gọi tool `bridge-diagnostics`.
+
+## 9. Nhiều instance server
 
 - Nhiều instance server: chế độ primary/secondary tự bầu, hoặc `--baseurl` để một
   instance chỉ làm relay về instance chính. Xem [Advanced](advanced.md).
