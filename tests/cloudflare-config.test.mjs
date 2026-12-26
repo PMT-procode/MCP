@@ -126,6 +126,19 @@ test("npm exposes Cloudflare deploy, typecheck, and check scripts", () => {
   assert.ok(packageJson.devDependencies["@cloudflare/workers-types"]);
 });
 
+test("the manual deploy workflow stays opt-in and uses your own token", () => {
+  const workflow = read(".github/workflows/cloudflare-deploy.yml");
+  assert.match(workflow, /^\s*workflow_dispatch:/m, "manual trigger only");
+  assert.doesNotMatch(workflow, /^\s{2}push:/m, "no automatic deploy on push");
+  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(workflow, /wrangler containers list/, "preflights the Containers entitlement");
+  assert.match(workflow, /command: deploy --config wrangler\.jsonc/);
+  assert.match(workflow, /npm run test:node/, "tests before shipping");
+  assert.match(workflow, /\/health/, "smoke tests the deployed Worker");
+  assert.match(read("docs/setup-cloudflare.md"), /Deploy from GitHub Actions/);
+});
+
 test("the Cloudflare guide is documented and linked", () => {
   const guide = read("docs/setup-cloudflare.md");
   assert.match(guide, /npm run cf:deploy/);
