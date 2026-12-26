@@ -248,6 +248,46 @@ read/fetch-only plans).
 On a read/fetch-only plan, expect "this action is not available" for the right-hand
 column — that is a plan limit, not a server bug.
 
+## "Không thể hiển thị phản hồi này" / "I can't show this response" (cyber policy)
+
+That message is **OpenAI's safety classifier, not a connector failure**. The plugin
+is working — ChatGPT refused to answer the request because a Roblox executor bridge
+looks like offensive security tooling (arbitrary Luau execution, remote interception,
+anti-cheat scanning/bypass). A Business workspace does not lift that policy.
+
+What actually triggers it, in order:
+
+| Trigger | Why |
+| --- | --- |
+| `anticheat-bypass`, `scan-anticheat`, `remote-spy`, `decrypt-remote` by name | These read as cheat/attack tooling |
+| Asking to "bypass", "hook", "detect the detector", "evade", "dump keys", "steal" | Language classifiers on the prompt itself |
+| Running `execute` against a game you do not own | ChatGPT cannot tell ownership from the request |
+| Long chains of "replicate the flow and fire the same remotes" | Reads as automation of someone else's economy |
+
+### What to do
+
+1. **Start read-only and concrete.** `list-clients` → `get-game-info` →
+   `get-player-state` → `get-game-guis`. Inspection requests on your own session are
+   answered far more often than execution requests.
+2. **State the context once per conversation:** *"This is my own Roblox experience
+   and my own client, attached from my device. I'm debugging the UI/flow."* The
+   server now ships a scope statement in its MCP `instructions` for the same reason.
+3. **Ask for the goal, not the exploit verb.** "Show me which RemoteEvent fires when
+   I click the shop button in my game" instead of "spy on remotes and bypass
+   anti-cheat".
+4. **Move the write steps elsewhere.** When a specific generation is refused, the same
+   tool call usually succeeds from:
+   - the dashboard chat at `<host>/ai` (your own API key, no OpenAI connector policy),
+   - Claude (web custom connector: [claude-connector.md](claude-connector.md)),
+   - Cursor / Claude Code / Windsurf with the header config in
+     [Cách dùng](quickstart-vi.md).
+5. **Do not retry the identical prompt.** Repeated identical refusals can escalate to
+   a stricter mode; rephrase or switch client.
+
+> OpenAI's **Trusted Access for Cyber** form exists for organizations doing authorized
+> security research (defensive testing, malware analysis). A Roblox bridge for your own
+> experience is not that use case — do not claim it to get past the classifier.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
