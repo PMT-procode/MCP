@@ -1,0 +1,40 @@
+{
+  // Cloudflare Workers + Containers deployment for the MCP bridge server.
+  // The long-lived Node.js server (HTTP dashboard, WebSocket Roblox bridge
+  // and MCP Streamable HTTP endpoint on port 16384) runs in a Container;
+  // this Worker is the public entrypoint that proxies every request —
+  // including WebSocket upgrades — to that single container instance.
+  // Deploy with: npm run deploy:cloudflare  (see docs/cloudflare.md)
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "roblox-mcp",
+  "main": "cloudflare/index.ts",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": true,
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true
+  },
+  "containers": [
+    {
+      "class_name": "McpContainer",
+      "image": "./Dockerfile",
+      "instance_type": "basic",
+      "max_instances": 1,
+      "scheduling_policy": "default"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MCP_CONTAINER",
+        "class_name": "McpContainer"
+      }
+    ]
+  },
+  "exports": {
+    "McpContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

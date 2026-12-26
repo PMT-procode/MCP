@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund || npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Build server
+        run: npm run build
+
+      - name: Type-check Cloudflare Worker
+        run: npx tsc -p cloudflare/tsconfig.json
+
+      - name: Run Node tests
+        run: node --test tests/*.test.mjs
+
+      - name: Install Luau
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/luau-bin"
+          gh release download --repo luau-lang/luau --pattern "luau-ubuntu.zip" --dir "$RUNNER_TEMP/luau-bin"
+          python3 -m zipfile -e "$RUNNER_TEMP/luau-bin/luau-ubuntu.zip" "$RUNNER_TEMP/luau-bin"
+          chmod +x "$RUNNER_TEMP/luau-bin/luau"
+          echo "$RUNNER_TEMP/luau-bin" >> "$GITHUB_PATH"
+
+      - name: Run Luau connector tests
+        run: luau tests/connector-modules.test.luau
+
+      # Validates wrangler.jsonc + bundles the Worker without deploying or
+      # building the container image (image builds need a Docker daemon
+      # locally at deploy time; see docs/cloudflare.md).
+      - name: Validate Cloudflare configuration
+        run: npx wrangler deploy --dry-run --containers-rollout=none --outdir "$RUNNER_TEMP/cf-out"

@@ -1,0 +1,8 @@
+# Copy to `.dev.vars` for local development with `npm run dev:cloudflare`.
+# Never commit the real `.dev.vars` file.
+#
+# Required for dashboard admin APIs on Cloudflare hosting:
+MCP_AUTH_TOKEN=
+# Optional: public base URL of the deployed Worker (used to generate
+# connector loadstrings pointing at this deployment):
+# PUBLIC_BASE_URL=https://roblox-mcp.<your-subdomain>.workers.dev
