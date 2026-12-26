@@ -1,0 +1,34 @@
+# Free, self-hosted bridge: `docker compose up -d`
+#
+# Serves http://localhost:16384 with the dashboard, MCP endpoint (/mcp), and the
+# Roblox relay. Add a Cloudflare Tunnel (or Tailscale) for remote HTTPS access.
+#
+#   MCP_AUTH_TOKEN=$(openssl rand -hex 16) docker compose up -d
+#
+services:
+  roblox-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: roblox-mcp:latest
+    container_name: roblox-mcp
+    restart: unless-stopped
+    ports:
+      - "16384:16384"
+    environment:
+      NODE_ENV: production
+      PORT: "16384"
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      CUSTOM_AI_API_KEY: ${CUSTOM_AI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:'+(process.env.PORT||16384)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

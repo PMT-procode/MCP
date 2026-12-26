@@ -107,6 +107,7 @@ If you prefer to configure a client yourself, use the setup guide for your clien
 | ZCode          | [Setup Guide](docs/setup-zcode.md)          |
 | **Mobile**     | [**Mobile Setup Guide**](docs/setup-mobile.md) |
 | **Cloudflare** | [**Cloudflare Hosting Guide**](docs/setup-cloudflare.md) |
+| **Free hosting ($0)** | [**Free Hosting Guide**](docs/free-hosting.md) |
 
 ### 3. Connect from Roblox
 
@@ -152,6 +153,11 @@ npm run cf:deploy      # builds this Dockerfile and deploys the Worker
 node dist/index.js --http
 cloudflared tunnel --url http://localhost:16384
 ```
+
+Cloudflare Containers need the **Workers Paid** plan ($5/month); **Cloudflare
+Tunnel is free**, and the [Free Hosting Guide](docs/free-hosting.md) covers the $0
+paths — Tunnel, Render's free tier (`render.yaml`), `docker compose up` on your
+own machine, or an always-free VM.
 
 Cloudflare can also build and deploy straight from Git (**Workers Builds**) — the
 repo keeps `bun.lock` and `package-lock.json` in sync and pins runtime versions so

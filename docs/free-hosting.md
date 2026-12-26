@@ -1,0 +1,88 @@
+# Free hosting options
+
+> Everything below costs **$0** (or runs on hardware you already own). If you want
+> Cloudflare's own edge to host the bridge, read the note at the end — that path
+> is paid.
+
+The bridge is one Node process that serves `/mcp`, `/poll`, `/register`,
+`/mobile-connector.luau`, `/health`, and the dashboard on **one port**. Any host
+that can run a container or Node 20+ can run it.
+
+| Option | Cost | Public URL | Stays warm | Notes |
+| --- | --- | --- | --- | --- |
+| **Cloudflare Tunnel** (quick tunnel) | $0, no account | random `*.trycloudflare.com` | only while your device runs | Same process you already run locally, published through Cloudflare's edge |
+| **Render free web service** | $0 | `https://<name>.onrender.com` | no — sleeps after ~15 min idle, ~1 min cold start | Docker deploy via `render.yaml` |
+| **On your own PC / phone (Termux) + tunnel** | $0 | tunnel or LAN IP | while the device runs | `docker compose up` or `bash termux-start.sh` |
+| **Oracle Cloud / any always-free VM** | $0 | your VM IP or a tunnel | yes | Run `docker compose up -d`, then `cloudflared` |
+| **Hugging Face Space (Docker)** | $0 | `https://<user>-<space>.hf.space` | sleeps when unused | Public — always set `MCP_AUTH_TOKEN` |
+| Cloudflare Containers | **$5/mo** Workers Paid | `https://<worker>.workers.dev` | yes, per idle timeout | [Cloudflare Hosting Guide](setup-cloudflare.md) |
+
+> **Cloudflare Containers are not free.** The container pricing page lists no Free
+> plan allotment; Docker/container deployments require the Workers Paid plan
+> ($5/month per account, with 25 GiB-hours memory, 375 vCPU-minutes and
+> 200 GB-hours of disk included). Workers/Pages alone are free but cannot run this
+> process — see [why](setup-cloudflare.md#why-workers-only-is-not-supported).
+> **Cloudflare Tunnel, however, is free.**
+
+## 1. Cloudflare Tunnel (free, 5 minutes)
+
+```bash
+# On your PC (or Termux on Android):
+node dist/index.js --http                      # or: bash termux-start.sh --cf
+
+# In a second terminal:
+cloudflared tunnel --url http://localhost:16384
+```
+
+Cloudflare prints `https://random-words-1234.trycloudflare.com`. Use it for
+everything:
+
+```lua
+getgenv().BridgeURL = "random-words-1234.trycloudflare.com"
+getgenv().MCP_AUTH_TOKEN = "your-token"
+loadstring(game:HttpGet("https://random-words-1234.trycloudflare.com/mobile-connector.luau"))()
+```
+
+MCP clients use `https://random-words-1234.trycloudflare.com/mcp`. Quick-tunnel
+URLs change on every restart — use a **named tunnel** with a domain you own for a
+stable hostname (`cloudflared tunnel create` / `route dns`), or keep reading for a
+host that keeps the URL.
+
+## 2. Render free tier (free cloud URL, sleeps when idle)
+
+1. Push your fork to GitHub, then **render.com → New → Blueprint** and pick the
+   repo. `render.yaml` already describes the service (Docker, free plan,
+   `/health`).
+2. Set `MCP_AUTH_TOKEN` in the service's environment when prompted.
+3. Open `https://<service>.onrender.com/health` — first request may take ~1 minute
+   because free services sleep. Everything after that is warm until it idles out.
+
+Free services have 512 MB RAM / 0.1 CPU, so heavy decompiler workflows are slow;
+MCP tools, the relay, the dashboard, and script inspection work fine.
+
+## 3. Your own machine (free forever)
+
+```bash
+cp .dev.vars.example .env        # optional: set MCP_AUTH_TOKEN
+docker compose up -d             # serves http://localhost:16384
+docker compose logs -f           # watch the bridge + Roblox clients
+```
+
+`docker-compose.yml` builds this repo's `Dockerfile` (node:22, ~28 MB of runtime
+dependencies), maps port 16384, waits on `/health`, and restarts unless stopped.
+Pair it with a Cloudflare Tunnel or Tailscale for remote access.
+
+On Android without Docker, use Termux: `bash termux-setup.sh && bash termux-start.sh --cf`.
+
+## Anything to watch on free hosts
+
+- **Set `MCP_AUTH_TOKEN`.** Free URLs are public; the token protects `/mcp`,
+  `/poll`, `/register`, `/respond`, and `/api/*`. `/health` stays public by design.
+- **Cold starts** break nothing: the Roblox loader retries, and MCP clients
+  reconnect. Just expect the first request to be slow on sleeping hosts.
+- **Settings reset on redeploy** when the filesystem is ephemeral
+  (`~/.roblox-mcp` inside the container). Dashboard, decompiler, and semantic
+  settings should be exported or re-entered.
+- **Decompiler tools** spawn local binaries; free containers without those
+  binaries fall back to the client-side decompiler, which works on mobile
+  executors.
