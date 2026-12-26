@@ -13,7 +13,8 @@ this UI often; if a menu name differs, look for **Plugins** first.
 | Business / Enterprise / Edu | **Yes**, created/published by an admin | Yes, with confirmation (beta) |
 
 Sources disagree on Plus/Pro write access, so treat any write tool as "may be
-blocked" on individual plans. Everything in this guide is the *server* side, which
+blocked" on individual plans. On **Business/Enterprise/Edu** write tools are
+documented as supported (see the workspace section below). Everything in this guide is the *server* side, which
 is the same for every plan: public HTTPS, `/mcp`, OAuth or no-auth.
 
 ## What ChatGPT requires from the server
@@ -28,6 +29,76 @@ is the same for every plan: public HTTPS, `/mcp`, OAuth or no-auth.
 | Refresh tokens / `offline_access` advertised | ✅ `refresh_token` grant, access token lives 1 hour, `offline_access` now advertised |
 | Tool `readOnlyHint` annotations | ✅ every tool declares it — read-only tools run without a prompt, write tools ask |
 | Web UI only | ⚠️ that's why the add flow must be done in a browser, not the app |
+
+## Business / Enterprise / Edu workspaces (full MCP, write tools included)
+
+On a workspace plan the server is added **once by an admin/owner** and then published
+to the workspace, instead of each member adding their own connector. This is also the
+only plan family where OpenAI documents **full MCP support including write tools**
+(so `execute`, `execute-file`, `remote-spy`, `click-button` all work, each asking for
+confirmation unless you relax the approval level).
+
+You need to be **Owner/Admin** of the workspace (or be granted the *Create plugins
+with MCPs* permission on Enterprise/Edu). Members then only install the plugin.
+
+### 1. Create the plugin (admin console)
+
+1. Open **chatgpt.com** while signed into the Business workspace.
+2. Admin console (your workspace avatar → **Admin console**, or
+   *Workspace settings*) → **Plugins** → **+ / Add** → **Create MCP plugin**.
+   On some rollouts the entry lives under **Workspace settings → Apps → Create**.
+3. Fill in:
+   - **Name:** `Roblox MCP`
+   - **Connection → Server URL:** `https://<host>/mcp` — public HTTPS, exactly this
+     path. (For a server inside your network, OpenAI's **Secure MCP Tunnel** is the
+     only option; Render/Tunnel URLs need no tunnel.)
+   - **Authentication:** **OAuth**. Leave client ID/secret empty — this server
+     supports dynamic client registration and PKCE S256.
+   - **Use dynamic tools** (checked by default): each member's connection discovers
+     the tool list at connect time. Uncheck it for one shared list every member sees
+     — that list then needs a manual **Refresh** whenever the server's tools change.
+4. **Scan tools** → the browser opens the server's **Connect Roblox MCP** page →
+   enter `MCP_AUTH_TOKEN` → **Authorize**. The scan then lists every tool it found.
+5. Review the discovered tools (each shows as read-only or write based on the
+   `readOnlyHint` annotations this server now declares) and **Create/Publish**.
+
+### 2. Members install and use it
+
+1. Member: **Settings → Plugins** → install `Roblox MCP` (workspace plugins appear
+   there; "Disabled by admin" means the workspace policy blocks it).
+2. In any chat: type **`@`** → pick `Roblox MCP` → ask, e.g.
+   *"dùng Roblox MCP gọi `list-clients`"*.
+3. First write action (`execute`) prompts for approval; the choice can be remembered
+   for that conversation only.
+
+### 3. Confirm the whole path works
+
+| Step | Expected |
+| --- | --- |
+| `list-clients` | returns the clientId of the Roblox client attached to the same server |
+| `get-game-info` | place name / PlaceId |
+| `execute` with `print("hi")` | succeeds (write tool → one confirmation) + `get-console-output` shows `hi` |
+
+If `list-clients` says no client, the plugin is fine but the Roblox loader is not
+attached: check `BridgeURL` and `MCP_AUTH_TOKEN` in the executor
+([Cách dùng](quickstart-vi.md)).
+
+### 4. Workspace gotchas
+
+- **Tool list is frozen at publish time** (with dynamic tools off) — after updating
+  the server, reopen the plugin and **Refresh**, otherwise the model calls tools that
+  no longer exist.
+- **Approval level per plugin:** *Always ask* (safest), *Important actions*
+  (default: reads run, consequential writes ask), *Never ask* (OpenAI itself flags
+  this as elevated risk). For a Roblox bridge, writes run arbitrary Luau — keep it on
+  *Always ask* or *Important actions*.
+- **Lockdown / security settings** apply to custom MCP servers; if the plugin is
+  greyed out, the workspace policy is the cause, not the server.
+- **Everyone shares the token check**: the OAuth authorize form asks for
+  `MCP_AUTH_TOKEN`. Any workspace member who knows it can authorize their own
+  connection to *your* server — keep it long and rotate if leaked.
+- **Region/rollout variance:** if `Create MCP plugin` is missing you are probably
+  not Owner/Admin; ask the workspace owner to create it.
 
 ## Path A — OAuth (recommended)
 

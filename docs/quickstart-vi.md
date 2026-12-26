@@ -91,7 +91,13 @@ Chi tiết + bảng lỗi: [Claude Remote Connector Guide](claude-connector.md).
   (`list-clients`, `get-game-info`, `script-grep`…); `execute` có thể bị chặn.
 - Bản app điện thoại không thêm được connector — phải làm trên trình duyệt.
 
-Đầy đủ (bảng gói, fallback `?token=`, troubleshoot): [ChatGPT Connector Guide](chatgpt-connector.md).
+- **Business / Enterprise / Edu:** chỉ **Owner/Admin** tạo plugin: Admin console →
+  **Plugins → Add → Create MCP plugin** → URL `/mcp` + auth **OAuth** → *Scan tools*
+  → authorize → **Publish**; thành viên chỉ cần cài plugin rồi gõ `@`. Đây là nhóm gói
+  duy nhất OpenAI ghi là hỗ trợ **đủ write tool** (`execute`, `remote-spy`…), mỗi lần
+  ghi vẫn hỏi xác nhận.
+
+Đầy đủ (bảng gói, từng bước cho workspace, fallback `?token=`, troubleshoot): [ChatGPT Connector Guide](chatgpt-connector.md).
 
 ### Cursor / Claude Code / client tự cấu hình header
 
