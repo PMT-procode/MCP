@@ -122,3 +122,12 @@ test("the ChatGPT guide explains why a plugin is not visible", () => {
   assert.match(guide, /scripts\/check-connector\.mjs/, "points at the doctor script");
   assert.match(read("docs/quickstart-vi.md"), /check-connector\.mjs/);
 });
+
+test("the ChatGPT guide says where each kind of plugin appears", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(guide, /chatgpt\.com\/plugins/, "points at the plugins page");
+  assert.match(guide, /Manage Legacy Apps → Enabled/, "covers the approved list");
+  assert.match(guide, /Settings → Apps → Enabled Apps/, "covers personal legacy apps");
+  assert.match(guide, /all four are empty/i, "explains the never-created case");
+  assert.match(guide, /Hard reload|hard reload/i, "suggests a reload after publishing");
+});

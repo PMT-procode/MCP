@@ -102,6 +102,32 @@ attached: check `BridgeURL` and `MCP_AUTH_TOKEN` in the executor
 
 ## "I created it but I can't see the plugin"
 
+### First: find out whether it exists at all
+
+A custom MCP plugin can only live in one of four places. Open each in a **browser**
+(not the mobile app) while signed into the workspace you created it in:
+
+| Where to look | URL / path | What it means if it is there |
+| --- | --- | --- |
+| Plugins page (what you use in chats) | [chatgpt.com/plugins](https://chatgpt.com/plugins) | Installed and usable — but only if it also shows an **Install/Enable** state; install it, then open a **new** chat and type `@` |
+| Workspace apps, approved | [Admin console](https://admin.openai.com/) → workspace → **Plugins → Manage Legacy Apps → Enabled** | Published for the workspace; members install it from **Settings → Plugins** |
+| Workspace apps, not published | same page → **Drafts** | Only the creator sees it → select **Publish** |
+| Personal (legacy) apps | **Settings → Apps → Enabled Apps** — name carries a **Dev** label | Created from user settings instead of the admin console; usable by you, invisible to members |
+
+If **all four are empty**, the plugin was never created: the creation flow aborted at
+the tool scan (401, unreachable host, Render cold start, or missing OAuth metadata).
+Nothing to publish or install — fix the server first:
+
+```bash
+node scripts/check-connector.mjs https://<host> <MCP_AUTH_TOKEN>
+```
+
+### Then work down the causes
+
+> Tip: press the browser's hard reload (Ctrl/Cmd+Shift+R) and re-check
+> `chatgpt.com/plugins` — a fresh publish can take a page reload, or a few minutes,
+> before it shows up.
+
 Work down this list — it is ordered by how often each cause is the real one.
 
 1. **It was never installed.** Creating the connection is not the same as using it.
