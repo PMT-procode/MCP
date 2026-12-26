@@ -16,7 +16,11 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install dependencies
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies (npm)
         run: npm ci --ignore-scripts
 
       - name: Build (TypeScript + assets)
@@ -28,8 +32,17 @@ jobs:
       - name: Cloudflare Worker type-check
         run: npm run cf:typecheck
 
-      - name: Cloudflare config contracts
-        run: node --test tests/cloudflare-config.test.mjs
+      # Cloudflare Workers Builds installs with bun and a frozen lockfile, then
+      # deploys with wrangler. Reproduce that exact tree here.
+      - name: Install dependencies (bun, frozen lockfile)
+        run: |
+          rm -rf node_modules
+          bun install --frozen-lockfile --ignore-scripts
+
+      - name: Build + test with the bun dependency tree
+        run: |
+          npm run build
+          npm run test:node
 
       - name: Dockerfile lint (hadolint)
         uses: hadolint/hadolint-action@v3.1.0

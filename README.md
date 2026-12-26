@@ -153,6 +153,10 @@ node dist/index.js --http
 cloudflared tunnel --url http://localhost:16384
 ```
 
+Cloudflare can also build and deploy straight from Git (**Workers Builds**) — the
+repo keeps `bun.lock` and `package-lock.json` in sync and pins runtime versions so
+the bun-based Cloudflare build produces the same tree as a local npm install.
+
 Both expose the same endpoints — `/mcp` for AI clients, `/mobile-connector.luau`
 for Roblox, `/health` for probes, `/` for the dashboard. Prerequisites, custom
 domains, Cloudflare Access, idle-timeout tuning, and troubleshooting are covered
