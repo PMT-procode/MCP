@@ -118,6 +118,8 @@ commands: [iOS Terminal Guide](setup-ios-terminal.md).
   openssl rand -hex 16      # → 3f9c1a... (32 hex chars) — recommended
   ```
 
+  In Lua, always quote it — `MCP_AUTH_TOKEN = 04102012` becomes the number
+  `4102012` and loses the leading zero, so the server answers `401`.
   Rules that actually bite: **unset/empty = auth disabled** (public server), avoid
   leading/trailing spaces (a copy-paste into a dashboard field keeps them), and if
   the token travels as a query parameter (`?token=`, used by Claude.ai connectors)

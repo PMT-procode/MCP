@@ -41,9 +41,14 @@ Vào game trước, rồi dán vào executor (hoặc để trong Auto Execute):
 
 ```lua
 getgenv().BridgeURL = "https://<ten>.onrender.com"   -- KHÔNG có dấu / ở cuối
-getgenv().MCP_AUTH_TOKEN = "<đúng token trong env>"
+getgenv().MCP_AUTH_TOKEN = "<đúng token trong env>"  -- LUÔN có ngoặc kép
 loadstring(game:HttpGet(getgenv().BridgeURL .. "/mobile-connector.luau"))()
 ```
+
+> **Token luôn phải đặt trong ngoặc kép.** Viết `MCP_AUTH_TOKEN = 04102012`
+> (không ngoặc) thì Lua đọc thành **số** `4102012` — mất số `0` đầu, header thành
+> `Bearer 4102012` ≠ token server `04102012` → **401**. Loader bản mới có in cảnh
+> báo khi gặp token không phải string.
 
 Nếu server ở máy bạn: `getgenv().BridgeURL = "localhost:16384"`.
 
@@ -52,6 +57,15 @@ Dấu hiệu thành công: console executor in ra
 
 - mở dashboard `<URL>/` → client Roblox của bạn hiện trong danh sách;
 - hoặc để AI gọi tool `list-clients`.
+
+Kiểm tra token đang dùng trong executor (dán riêng dòng này nếu nghi 401):
+
+```lua
+print(tostring(getgenv().MCP_AUTH_TOKEN), #tostring(getgenv().MCP_AUTH_TOKEN))
+```
+
+Nếu chuỗi in ra khác token trong env Render (nhất là thiếu số `0` đầu) thì sửa lại
+dòng gán cho có ngoặc kép.
 
 > Chạy lại script lần 2 sẽ không nhân đôi kết nối — loader tự bỏ qua nếu đã nạp
 > (`getgenv().MCP_Loaded`). Muốn nạp lại: `getgenv().MCP_Loaded = nil` rồi chạy lại.
@@ -130,7 +144,7 @@ docker compose up -d               # hoặc bằng Docker
 
 | Triệu chứng | Nguyên nhân | Xử lý |
 | --- | --- | --- |
-| `401 Unauthorized` | token trong client ≠ env server, hoặc dính space khi copy | So lại từng ký tự; xem `docs/free-hosting.md` mục token |
+| `401 Unauthorized` | token trong client ≠ env server, dính space khi copy, hoặc **thiếu ngoặc kép** trong Lua (mất số 0 đầu) | So lại từng ký tự; `print(getgenv().MCP_AUTH_TOKEN)` trong executor phải in ra **đúng** chuỗi token |
 | Connector "Connected" nhưng AI báo không có client | Roblox chưa nạp loader, hoặc `BridgeURL` sai host | Chạy lại loader; mở `<URL>/` xem client có hiện không |
 | Loader báo lỗi HTTP trong executor | URL thiếu `https://`, hoặc server đang ngủ | Thêm scheme; chờ cold start rồi chạy lại |
 | Executor mobile không có WebSocket | Delta/CodeX một số bản thiếu `WebSocket` | Loader tự fallback sang polling, chỉ chậm hơn |

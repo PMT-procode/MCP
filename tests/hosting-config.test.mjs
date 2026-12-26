@@ -80,6 +80,7 @@ test("the Vietnamese quickstart matches the real endpoints and tools", () => {
     assert.match(guide, new RegExp(tool), `mentions ${tool}`);
   }
   assert.match(guide, /Node ≥ 18/, "keeps the runtime requirement");
+  assert.match(guide, /LUÔN có ngoặc kép|luôn phải đặt trong ngoặc kép/, "warns about quoting the token");
 });
 
 test("the guard tests cover the files they claim to", () => {
