@@ -241,6 +241,26 @@ If the build log shows `error: lockfile had changes, but lockfile is frozen`,
 run `npm install && bun install` locally, commit **both** lockfiles, and push
 again — the check test above fails before Cloudflare does.
 
+### Deploy from GitHub Actions (your own token)
+
+Workers Builds deploys with Cloudflare's internal CI token. If the deploy stops at
+the Containers entitlement check (`/accounts/<id>/containers/me`), run the same
+deploy from GitHub Actions with a token you control — the repository ships
+`.github/workflows/cloudflare-deploy.yml` for exactly that.
+
+1. Create an API token (**My Profile → API Tokens → Create Token → Custom**) with:
+   *Account* → **Workers Containers: Edit**, **Workers Scripts: Edit**,
+   **Account Settings: Read**, **Durable Objects: Edit**, **Workers R2 Storage: Edit**.
+2. Add repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   (`npx wrangler whoami`), and optionally `CLOUDFLARE_WORKER_URL`
+   (for example `https://mcp.<your-subdomain>.workers.dev`) for the smoke test.
+3. **Actions → Deploy to Cloudflare → Run workflow**, type `deploy`, run it.
+
+The job installs, builds, runs the test suite and the Worker type-check, verifies
+the Containers entitlement with `wrangler containers list`, builds the image with
+Docker on the runner, deploys, and then polls `/health` until the container
+answers. Worker secrets are still managed in Cloudflare (`npm run cf:secret`).
+
 ### Redeploying and housekeeping
 
 ```bash
@@ -317,7 +337,7 @@ including the dashboard, the decompiler, and the AI chat.
 | Dashboard shows no clients | The loader runs on the **Roblox client**; make sure `BridgeURL` has no `https://` prefix and the token matches |
 | Container keeps restarting | Raise `CONTAINER_INSTANCE_TYPE` or `CONTAINER_IDLE_TIMEOUT_MS`, then `npm run cf:deploy` |
 | Build log: `lockfile had changes, but lockfile is frozen` | Run `npm install && bun install`, commit both lockfiles (`bun.lock`, `package-lock.json`) |
-| `A request to the Cloudflare API (/accounts/…/containers/me) failed` after the image builds | Containers are not enabled for the account, or the deploying token lacks the Containers scope — see *Preflight the Containers entitlement*; verify with `npx wrangler containers list` |
+| `A request to the Cloudflare API (/accounts/…/containers/me) failed` after the image builds | Containers are not enabled for the account, or the deploying token lacks the Containers scope — see *Preflight the Containers entitlement*; verify with `npx wrangler containers list`, then deploy with your own token via *Deploy from GitHub Actions* |
 | `Failed to match Worker name … expected "x"` | Rename `name` in `wrangler.jsonc` to the Worker you connected (harmless warning otherwise) |
 | Build log stops at the image step (`Docker CLI is needed…`) | Push the image yourself (`wrangler containers push`) and pin the digest, see *Deploying from Git* |
 | Build log: `error TS…` only in Workers Builds | The bun-resolved tree drifted from npm; re-pin versions and regenerate both lockfiles, then `npm run check` |
