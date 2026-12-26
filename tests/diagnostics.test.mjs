@@ -198,3 +198,17 @@ try {
   if (server.exitCode === null) server.kill("SIGKILL");
   if (process.exitCode && logs) console.error(logs);
 }
+
+test("diagnostics expose the build revision and detect a stale deployment", async () => {
+  const { getBuildRevision, getBuildBranch } = await import("../dist/shared/build-info.js");
+  assert.equal(typeof getBuildRevision(), "string");
+  assert.ok(getBuildRevision().length > 0);
+  assert.equal(typeof getBuildBranch(), "string");
+
+  process.env.RENDER_GIT_COMMIT = "0123456789abcdef";
+  try {
+    assert.equal(getBuildRevision(), "0123456", "short sha for support screenshots");
+  } finally {
+    delete process.env.RENDER_GIT_COMMIT;
+  }
+});

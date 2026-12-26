@@ -3,6 +3,7 @@ import { getActiveClients, getActiveClientId } from "../bridge/handlers/shared/r
 import { serverStartTime, MCP_AUTH_TOKEN, WS_PORT, HTTP_MODE, SERVER_NAME } from "../config.js";
 import { getRegisteredTools } from "../tools/safe-register.js";
 import { getMetrics, type MetricsSnapshot } from "./metrics.js";
+import { getBuildBranch, getBuildRevision } from "./build-info.js";
 
 /**
  * Shared diagnostics snapshot used by both `GET /api/diagnostics` and the
@@ -55,6 +56,8 @@ export interface Diagnostics {
         platform: string;
         memoryMb: number;
         pid: number;
+        revision: string;
+        branch: string;
     };
     clients: {
         count: number;
@@ -125,6 +128,10 @@ export function buildDiagnostics(): Diagnostics {
     if (metrics.errors > 0)
         hints.push(`${metrics.errors} tool call(s) returned an error this process (see /status → Tool activity).`);
 
+    const EXPECTED_TOOL_COUNT = 33;
+    if (tools.length < EXPECTED_TOOL_COUNT)
+        hints.push(`This build registers ${tools.length} tools, but main has ${EXPECTED_TOOL_COUNT} — the deployment is behind. Redeploy (Render: Manual Deploy → Clear build cache & deploy) and refresh the connector's tool list afterwards.`);
+
     const recentWriteErrors = getRecentRouteErrors().filter((error) => error.path.startsWith("/api/"));
     if (recentWriteErrors.length > 0)
         hints.push(`${recentWriteErrors.length} recent /api/* handler error(s) — open /api/server-logs for the stack.`);
@@ -141,6 +148,8 @@ export function buildDiagnostics(): Diagnostics {
             platform: `${os.platform()} ${os.release()} ${os.arch()}`,
             memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
             pid: process.pid,
+            revision: getBuildRevision(),
+            branch: getBuildBranch(),
         },
         clients: { count: items.length, activeId: activeId ?? (items[0]?.clientId ?? null), items },
         tools: { total: tools.length, readOnly, write, unannotated: tools.filter((t) => t.readOnly === null).map((t) => t.name) },
@@ -155,7 +164,8 @@ export function formatDiagnostics(diagnostics: Diagnostics): string {
     const { server, clients, tools, errors, metrics, hints } = diagnostics;
     const lines = [
         `# Bridge diagnostics — ${server.name}`,
-        `mode: ${server.mode} · port: ${server.port} · auth: ${server.auth} · node ${server.node}`,
+        `mode: ${server.mode} · port: ${server.port} · auth: ${server.auth} · node ${server.node}` +
+            `\nbuild: ${server.revision} (${server.branch})`,
         `uptime: ${Math.floor(server.uptimeMs / 1000)}s · rss: ${server.memoryMb} MB · pid: ${server.pid} · ${server.platform}`,
         "",
         `## Clients (${clients.count})${clients.activeId ? ` — active: ${clients.activeId}` : ""}`,
