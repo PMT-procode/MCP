@@ -88,3 +88,15 @@ test("the guard tests cover the files they claim to", () => {
     assert.ok(existsSync(path.join(root, file)), `${file} exists`);
   }
 });
+
+test("the ChatGPT guide is honest about plans and the header limitation", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(read("README.md"), /docs\/chatgpt-connector\.md/);
+  assert.match(guide, /Free \| \*\*No\*\*/, "says Free cannot add custom MCP servers");
+  assert.match(guide, /web\*\*|web only|browser/i, "says it is web only");
+  assert.match(guide, /can't send one|No custom `Authorization` header/, "explains ChatGPT cannot send a bearer header");
+  assert.match(guide, /readOnlyHint/, "documents the annotation gate");
+  assert.match(guide, /\/mcp\?token=/, "documents the no-auth fallback");
+  assert.match(guide, /offline_access/, "documents the refresh-token requirement");
+  assert.match(read("docs/quickstart-vi.md"), /chatgpt-connector\.md/);
+});

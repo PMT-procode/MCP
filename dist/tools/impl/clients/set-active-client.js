@@ -8,6 +8,7 @@ import { NO_CLIENT_ERROR } from "../../errors.js";
 export default function register(server) {
     server.registerTool("set-active-client", {
         title: "Set active Roblox client",
+        annotations: { readOnlyHint: false },
         description: "Route future Roblox tool calls to the specified connected client. Use list-clients first if you need available clientIds.",
         inputSchema: z.object({
             clientId: z

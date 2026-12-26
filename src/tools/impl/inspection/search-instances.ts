@@ -5,6 +5,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server: McpServer): void {
     server.registerTool("search-instances", {
         title: "Search for instances in the game",
+        annotations: { readOnlyHint: true },
         description: "Search Roblox instances with QueryDescendants selector syntax. Use for class, name, tag, property, and attribute queries against a chosen root.",
         inputSchema: z.object({
             selector: z

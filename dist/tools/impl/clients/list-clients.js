@@ -7,6 +7,7 @@ import { NO_CLIENT_ERROR } from "../../errors.js";
 export default function register(server) {
     server.registerTool("list-clients", {
         title: "List connected Roblox clients",
+        annotations: { readOnlyHint: true },
         description: "List connected Roblox game clients with clientId and session metadata. Use before set-active-client when multiple clients are connected or the target client is unknown.",
     }, async () => {
         if (getInstanceRole() === "secondary") {

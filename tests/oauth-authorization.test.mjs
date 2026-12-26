@@ -95,7 +95,7 @@ try {
         assert.deepEqual(JSON.parse(metadataResponse.body), {
             resource: `${deploymentOrigin}/mcp`,
             authorization_servers: [deploymentOrigin],
-            scopes_supported: ["mcp"],
+            scopes_supported: ["mcp", "offline_access"],
             bearer_methods_supported: ["header"],
             resource_name: "Roblox MCP",
             resource_documentation: `${deploymentOrigin}/mcp-info`,
@@ -112,7 +112,7 @@ try {
     assert.deepEqual(protectedResourceMetadata, {
         resource: resourceUrl,
         authorization_servers: [baseUrl],
-        scopes_supported: ["mcp"],
+        scopes_supported: ["mcp", "offline_access"],
         bearer_methods_supported: ["header"],
         resource_name: "Roblox MCP",
         resource_documentation: `${baseUrl}/mcp-info`,

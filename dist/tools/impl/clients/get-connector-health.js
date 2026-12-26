@@ -15,6 +15,7 @@ function formatDuration(ms) {
 export default function register(server) {
     server.registerTool("get-connector-health", {
         title: "Get Connector Health",
+        annotations: { readOnlyHint: true },
         description: "Returns a read-only health report for the active Roblox connector: current place and server, uptime, idle time, reconnect count, and session-change status. Use this first when diagnosing a dropped bridge or unexpected server change.",
     }, async () => {
         const target = resolveTargetClient(getActiveClientId());

@@ -6,6 +6,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server: McpServer): void {
     server.registerTool("scan-anticheat", {
         title: "Scan game for anti-cheat systems",
+        annotations: { readOnlyHint: true },
         description: "Scans the game for anti-cheat systems by checking instance names, script sources, and remote events. Detects: kick/ban calls, speed/position/velocity checks, executor detection (getgenv, hookmetamethod, etc.), remote reporting events, property change listeners, and HTTP calls. Returns findings with severity levels, matched patterns, and code snippets. Use this before writing scripts to understand what protections the game has.",
         inputSchema: z.object({
             maxScripts: z

@@ -6,6 +6,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server: McpServer): void {
     server.registerTool("trace-game-activity", {
         title: "Observe game state changes over a time window",
+        annotations: { readOnlyHint: true },
         description: "Takes a before/after snapshot of the player's state and reports all deltas observed during the time window: leaderstat changes, attribute changes, tools added/removed, equipped tool changes, GUI visibility changes, player data folder value changes, position movement, and health changes. Also includes remote spy activity summary if available. Have the player perform one manual action (e.g. collect an item, talk to an NPC, open a menu) during the trace to capture what the game does. This reveals the game's mechanics and flow.",
         inputSchema: z.object({
             duration: z

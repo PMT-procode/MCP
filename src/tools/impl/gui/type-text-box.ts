@@ -4,6 +4,7 @@ import { describeResponse, sendAndWait } from "../../factory.js";
 export default function register(server: McpServer): void {
     server.registerTool("type-text-box", {
         title: "Type into a TextBox",
+        annotations: { readOnlyHint: false },
         description: "Enter text into a Roblox TextBox by path. Can simulate keystrokes or set Text directly based on useKeyPress.",
         inputSchema: z.object({
             path: z.string().describe("The instance path to the TextBox"),

@@ -4,6 +4,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server) {
     server.registerTool("get-game-guis", {
         title: "List visible game GUIs with buttons and labels",
+        annotations: { readOnlyHint: true },
         description: "Returns all visible ScreenGuis in the player's PlayerGui, including their buttons (TextButton/ImageButton) with absolute positions/sizes, text labels, text boxes, and image labels. Use this to find submit/claim/sell/teleport/quest buttons and understand the game's UI flow. Filter by gui name with guiFilter. Set includeHidden=true to also list hidden GUIs.",
         inputSchema: z.object({
             guiFilter: z

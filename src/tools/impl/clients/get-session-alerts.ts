@@ -6,6 +6,7 @@ import { NO_CLIENT_ERROR } from "../../errors.js";
 export default function register(server: McpServer): void {
     server.registerTool("get-session-alerts", {
         title: "Get Session Change Alerts",
+        annotations: { readOnlyHint: true },
         description: "Returns read-only alerts recorded when the active Roblox connector reports a different place or server JobId. This tool observes and reports session changes; it never blocks, forces, or overrides Roblox teleports.",
     }, async () => {
         const target = resolveTargetClient(getActiveClientId());

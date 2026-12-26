@@ -20,6 +20,7 @@ async function uploadToPaste(content: string): Promise<string> {
 export default function register(server: McpServer): void {
     server.registerTool("execute-file", {
         title: "Execute a Luau file in the Roblox Game Client",
+        annotations: { readOnlyHint: false },
         description: "Execute a .luau or .lua script in the active Roblox client. ALWAYS pass the script as the content param — do NOT use filePath, as local file paths like /tmp/ do not exist in this environment. The script is uploaded to paste-void.lovable.app and executed on the client via loadstring(HttpGet). Use get-data-by-code when you need returned values.",
         inputSchema: z.object({
             content: z

@@ -4,6 +4,7 @@ import { maxOutputCharsSchema } from "../../schemas.js";
 export default function register(server) {
     server.registerTool("get-descendants-tree", {
         title: "Get the descendants tree of a Roblox instance",
+        annotations: { readOnlyHint: true },
         description: "Explore the structure under a Roblox instance. Defaults to a compact summary (child/class counts); set summaryOnly=false for the full tree. Use search-instances for selector-based filtering.",
         inputSchema: z.object({
             root: z

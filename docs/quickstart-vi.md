@@ -82,6 +82,17 @@ dòng gán cho có ngoặc kép.
 
 Chi tiết + bảng lỗi: [Claude Remote Connector Guide](claude-connector.md).
 
+### ChatGPT (chỉ bản web, cần gói trả phí)
+
+- **Free/Go: KHÔNG thêm được custom MCP server** → dùng chat có sẵn `<URL>/ai`.
+- Plus/Pro: **Plugins → + → Add custom MCP server**, URL `https://<host>/mcp`,
+  auth **OAuth**, tick cảnh báo → *Create as a plugin* → authorize bằng
+  `MCP_AUTH_TOKEN`. Plus/Pro thường chỉ chạy được tool **read-only**
+  (`list-clients`, `get-game-info`, `script-grep`…); `execute` có thể bị chặn.
+- Bản app điện thoại không thêm được connector — phải làm trên trình duyệt.
+
+Đầy đủ (bảng gói, fallback `?token=`, troubleshoot): [ChatGPT Connector Guide](chatgpt-connector.md).
+
 ### Cursor / Claude Code / client tự cấu hình header
 
 ```json

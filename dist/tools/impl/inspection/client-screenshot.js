@@ -34,6 +34,7 @@ function parseCaptureError(text) {
 export default function register(server) {
     server.registerTool("client-screenshot", {
         title: "Take a screenshot from the Roblox client (cross-platform)",
+        annotations: { readOnlyHint: true },
         description: "Capture a screenshot from the connected Roblox client using in-game viewport capture. Works on any platform (Windows, Mac, mobile). The AI receives the actual image and can visually analyze the game screen. The client executor must support a screenshot function or the http_get screenshot:// protocol.",
         inputSchema: z.object({
             maxWidth: z

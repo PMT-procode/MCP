@@ -121,6 +121,7 @@ end)
 export default function register(server) {
     server.registerTool("remote-spy", {
         title: "Capture Roblox remote calls",
+        annotations: { readOnlyHint: false },
         description: "Captures remote calls (FireServer, InvokeServer) on the Roblox client. " +
             "Injects a spy script, captures for the given duration, uploads results to paste-void.lovable.app, " +
             "and prints the rawUrl to console. After the duration, call get-console-output and look for " +

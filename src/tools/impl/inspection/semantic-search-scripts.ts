@@ -40,6 +40,7 @@ function formatSemanticResults(query: string, output: SemanticSearchOutput): str
 export default function register(server: McpServer): void {
     server.registerTool("semantic-search-scripts", {
         title: "Semantically search scripts in the game",
+        annotations: { readOnlyHint: true },
         description: "Find decompiled Roblox scripts by behavior using enriched semantic cards plus exact lexical signals. Use when exact identifiers are unknown; use script-grep for precise text or regex.",
         inputSchema: z.object({
             query: z

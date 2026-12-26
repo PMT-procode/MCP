@@ -6,6 +6,7 @@ import { enumRobloxWindows, isSupported, type RobloxWindowInfo, } from "../../..
 export default function register(server: McpServer): void {
     server.registerTool("list-roblox-windows", {
         title: "List visible Roblox windows",
+        annotations: { readOnlyHint: true },
         description: "List visible Roblox OS windows with PIDs. Use before screenshot-window when multiple Roblox windows may be open.",
         inputSchema: z.object({}),
     }, async () => {
