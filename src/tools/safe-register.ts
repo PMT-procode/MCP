@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { toolTextResponse } from "./factory.js";
+import { beginToolCall, endToolCall } from "../shared/metrics.js";
 
 /**
  * Tools used to fail with the SDK's opaque `-32603 Internal error` whenever a
@@ -37,8 +38,20 @@ export function guardToolErrors(server: McpServer): McpServer {
             readOnly: typeof annotations?.readOnlyHint === "boolean" ? annotations.readOnlyHint : null,
         });
         const guarded = async (...args: unknown[]) => {
+            const callId = beginToolCall();
+            const startedAt = Date.now();
+            // A tool that returns `isError: true` still counts as a failed call.
+            const finish = (ok: boolean, error?: string) => endToolCall(name, callId, startedAt, ok, error);
             try {
-                return await callback(...args);
+                const result = await callback(...args) as { isError?: boolean; content?: { text?: string }[] } | undefined;
+                if (result?.isError) {
+                    const text = result.content?.map((part) => part.text ?? "").join(" ").trim();
+                    finish(false, text || "tool returned isError");
+                }
+                else {
+                    finish(true);
+                }
+                return result;
             }
             catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
@@ -46,6 +59,7 @@ export function guardToolErrors(server: McpServer): McpServer {
                     ? error.stack.split("\n")[1]?.trim()
                     : undefined;
                 console.error(`[Tools] ${name} threw:`, error);
+                finish(false, message);
                 return toolTextResponse([
                     `Tool \`${name}\` failed before it could answer: ${message}`,
                     stackLine ? `  at ${stackLine}` : "",

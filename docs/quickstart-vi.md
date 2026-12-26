@@ -240,6 +240,25 @@ Mở `<URL>/status` (không cần CDN, chạy tốt trên điện thoại):
 Cùng dữ liệu dạng JSON: `<URL>/api/diagnostics` (cần `Authorization: Bearer <token>`).
 Trong AI chỉ cần gọi tool `bridge-diagnostics`.
 
+Thẻ **Tool activity** cho biết tool nào chậm: số call, lỗi, p50/p95, avg/max theo từng tool,
+và 6 call gần nhất — đây là chỗ trả lời "sao AI chậm/lỗi" thay vì đoán.
+
+### Tool mới: `run-flow` (gộp nhiều bước vào 1 call)
+
+Executor mobile trả lời qua polling nên mỗi call tốn ~1-2s. `run-flow` chạy tối đa 10
+đoạn Luau tuần tự trong **một** call, trả báo cáo từng bước:
+
+```json
+{ "steps": [
+    { "label": "đọc WalkSpeed", "code": "return game.Players.LocalPlayer.Character.Humanoid.WalkSpeed" },
+    { "label": "bấm nút Shop", "code": "return true", "waitMs": 500 }
+  ],
+  "continueOnError": false
+}
+```
+
+Mặc định **dừng ở bước lỗi đầu tiên**; đặt `continueOnError: true` để chạy hết.
+
 ## 9. Nhiều instance server
 
 - Nhiều instance server: chế độ primary/secondary tự bầu, hoặc `--baseurl` để một

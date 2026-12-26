@@ -83,6 +83,7 @@ try {
   assert.match(html, /\/api\/diagnostics/);
   assert.doesNotMatch(html, /cdnjs|fonts\.googleapis|unpkg|jsdelivr/i, "the status page must not need external assets");
   assert.match(html, /Auto-refresh/, "the page polls on its own");
+  assert.match(html, /Tool activity/, "the page reports tool latency");
 
   const unauth = await fetch(`${baseUrl}/api/diagnostics`);
   assert.equal(unauth.status, 401, "diagnostics expose client data and stay behind the token");
@@ -150,12 +151,47 @@ try {
       params: { name: "bridge-diagnostics", arguments: {} },
     }),
   });
+  const flowTool = tools.find((tool) => tool.name === "run-flow");
+  assert.ok(flowTool, "run-flow is registered");
+  assert.equal(flowTool.annotations?.readOnlyHint, false, "run-flow executes code, so it is a write tool");
+  assert.ok(flowTool.inputSchema.properties.steps, "run-flow takes a steps array");
+
   const callBody = parseJsonRpc(await call.text());
   const text = callBody.result.content.map((part) => part.text).join("\n");
   assert.match(text, /# Bridge diagnostics/);
   assert.match(text, /## Clients \(0\)/);
-  assert.match(text, /## Tools: 32 registered/);
+  assert.match(text, /## Tools: 33 registered/);
+  assert.match(text, /## Tool activity:/);
   assert.match(text, /No Roblox client attached/);
+
+  // A failing tool call must show up in the metrics that /status renders.
+  const flow = await fetch(`${baseUrl}/mcp?token=${token}`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+      ...(sessionId ? { "mcp-session-id": sessionId } : {}),
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: { name: "run-flow", arguments: { steps: [{ label: "probe", code: "return 1" }] } },
+    }),
+  });
+  const flowBody = parseJsonRpc(await flow.text());
+  assert.equal(flowBody.result.isError, true, "run-flow without a client reports an error");
+  const flowText = flowBody.result.content.map((part) => part.text).join("\n");
+  assert.match(flowText, /# Flow: 1 step\(s\)/);
+  assert.match(flowText, /## 1\. probe — FAILED/);
+  assert.match(flowText, /No Roblox client connected/);
+
+  const after = await (await fetch(`${baseUrl}/api/diagnostics`, { headers: { Authorization: `Bearer ${token}` } })).json();
+  assert.ok(after.metrics.calls >= 2, "both tool calls are counted");
+  assert.ok(after.metrics.errors >= 1, "the failing run-flow call is counted as an error");
+  assert.ok(after.metrics.byTool.some((stat) => stat.tool === "run-flow" && stat.errors >= 1));
+  assert.ok(after.metrics.recent.length >= 1);
+  assert.equal(typeof after.metrics.p95Ms, "number");
 } finally {
   server.kill("SIGTERM");
   await Promise.race([new Promise((resolve) => server.once("exit", resolve)), sleep(2000)]);

@@ -40,6 +40,8 @@ Use it to see connected Roblox clients, inspect scripts, run tools, view server 
 - **Game Understanding** — Player state snapshot, game GUI inspection, activity tracing, and game system discovery for writing automation scripts.
 - **Anti-Cheat Tools** — Scan games for anti-cheat systems with detailed severity-level reports.
 - **Anti-AFK** — Automatically prevents idle disconnections by responding to the `Player.Idled` event. Keeps you in the game.
+- **Flow batching** — `run-flow` runs up to 10 dependent Luau steps inside ONE MCP call and returns a per-step report, which matters on mobile executors where every call costs a polling round trip.
+- **Tool-call metrics** — every call is timed; `/status`, `/api/diagnostics` and `bridge-diagnostics` expose p50/p95 latency, per-tool averages, error counts and the slowest call.
 - **Self-diagnostics** — `bridge-diagnostics` MCP tool, `GET /api/diagnostics`, and a CDN-free `/status` page report clients, stale polls, tool counts, and recent handler failures. Tool handlers are wrapped so a crash returns a readable tool error instead of the MCP SDK's bare `Internal error`.
 - **Claude Remote Connector Support** — Works as a secure custom connector in Claude's web interface. See the [Claude Remote Connector Guide](docs/claude-connector.md).
 - **Custom AI Chat** — Built-in chat interface at `/ai` supporting any Anthropic-compatible API with api-key, bearer token, or custom header auth. Screenshot images are passed to the AI as vision content.

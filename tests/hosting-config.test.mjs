@@ -175,3 +175,13 @@ test("readme and quickstart advertise the status surface", () => {
   assert.match(quickstart, /## 8\. Trang chẩn đoán/);
   assert.match(quickstart, /Internal error/);
 });
+
+test("docs cover run-flow and tool metrics", () => {
+  const readme = read("README.md");
+  assert.match(readme, /run-flow/);
+  assert.match(readme, /p50\/p95/);
+  const quickstart = read("docs/quickstart-vi.md");
+  assert.match(quickstart, /Tool activity/);
+  assert.match(quickstart, /`run-flow`/);
+  assert.match(quickstart, /continueOnError/);
+});

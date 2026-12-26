@@ -147,6 +147,12 @@ const PAGE = String.raw`<!doctype html>
         <dl class="kv" id="tools"><dt>—</dt><dd>—</dd></dl>
       </section>
       <section class="card" style="grid-column: 1 / -1;">
+        <h2>Tool activity <span id="callCount" class="tag">0 calls</span></h2>
+        <dl class="kv" id="latency"><dt>—</dt><dd>—</dd></dl>
+        <div id="perTool" style="margin-top:12px"></div>
+        <div id="recentCalls" style="margin-top:10px"></div>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
         <h2>Clients <span id="clientCount" class="tag">0</span></h2>
         <div id="clients"><p class="empty">No client attached yet. Run the loader in the executor.</p></div>
       </section>
@@ -181,6 +187,10 @@ const PAGE = String.raw`<!doctype html>
     clients: document.getElementById('clients'),
     clientCount: document.getElementById('clientCount'),
     errors: document.getElementById('errors'),
+    callCount: document.getElementById('callCount'),
+    latency: document.getElementById('latency'),
+    perTool: document.getElementById('perTool'),
+    recentCalls: document.getElementById('recentCalls'),
     errorCount: document.getElementById('errorCount'),
     hints: document.getElementById('hints'),
     loader: document.getElementById('loader'),
@@ -280,6 +290,29 @@ const PAGE = String.raw`<!doctype html>
       : errors.slice(0, 6).map((error) =>
           '<pre class="err">' + esc(new Date(error.at).toLocaleTimeString() + ' · ' + error.method + ' ' + error.path + '\n' + error.message) + '</pre>'
         ).join('');
+
+    const metrics = data.metrics || {};
+    els.callCount.textContent = (metrics.calls || 0) + ' calls';
+    els.latency.innerHTML = row('calls', (metrics.calls || 0) + ' · ' + (metrics.inFlight || 0) + ' in flight') +
+      row('errors', metrics.errors || 0) +
+      row('p50 / p95', (metrics.p50Ms || 0) + ' ms / ' + (metrics.p95Ms || 0) + ' ms') +
+      row('slowest', metrics.slowest ? metrics.slowest.tool + ' · ' + metrics.slowest.durationMs + ' ms' : 'none yet');
+    const perTool = (metrics.byTool || []).slice(0, 6);
+    els.perTool.innerHTML = perTool.length === 0
+      ? '<p class="empty">No tool calls yet this process.</p>'
+      : perTool.map((stat) => {
+          const slow = stat.avgMs > 2000;
+          return '<div class="client"><div class="client-head"><span class="client-name">' + esc(stat.tool) + '</span>' +
+            '<span class="tag" style="' + (stat.errors ? 'border-color:#ff6b8a;color:#ff6b8a' : (slow ? 'border-color:#ffcc66;color:#ffcc66' : '')) + '">' +
+            stat.calls + ' calls · avg ' + stat.avgMs + ' ms</span></div>' +
+            '<div class="client-meta">max ' + stat.maxMs + ' ms' + (stat.errors ? ' · ' + stat.errors + ' error(s)' : '') + '</div></div>';
+        }).join('');
+    const calls = metrics.recent || [];
+    els.recentCalls.innerHTML = calls.length === 0
+      ? ''
+      : '<div class="client-meta">recent: ' + calls.slice(0, 6).map((call) =>
+          '<span class="tag" style="' + (call.ok ? '' : 'border-color:#ff6b8a;color:#ff6b8a') + ';margin-right:6px">' +
+          esc(call.tool) + ' ' + call.durationMs + 'ms' + (call.ok ? '' : ' ✕') + '</span>').join('') + '</div>';
 
     els.hints.innerHTML = (data.hints || []).map((hint) => '<p class="hint">' + esc(hint) + '</p>').join('');
     els.stamp.textContent = 'updated ' + new Date().toLocaleTimeString();
