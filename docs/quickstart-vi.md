@@ -193,9 +193,40 @@ docker compose up -d               # hoặc bằng Docker
 | Không thấy plugin Roblox MCP trong ChatGPT | Chưa **Install**, còn **Draft**, tạo ở personal settings, hoặc không phải Owner/Admin | Kiểm 4 nơi: `chatgpt.com/plugins`, admin.openai.com → Plugins → *Enabled* & *Drafts*, Settings → Apps → *Enabled Apps* (nhãn **Dev**). Trống cả 4 = plugin chưa được tạo (scan tools fail) → chạy `check-connector.mjs`. Thứ tự đúng: **admin console → Publish → Settings → Plugins → Install → chat mới → `@`**. Chi tiết: [ChatGPT guide](chatgpt-connector.md#i-created-it-but-i-cant-see-the-plugin) |
 | Plugin tạo xong nhưng báo lỗi scan tools | Server unreachable / 401 / thiếu metadata OAuth | Chạy `node scripts/check-connector.mjs https://<host> <token>` để biết chính xác dòng nào sai |
 
-## 7. Dùng nhiều client / nhiều máy
+## 7. Nhiều client / nhiều acc (2 Roblox cùng lúc)
 
-- Nhiều Roblox client cùng lúc: `list-clients` → `set-active-client` để chọn cái
-  đang thao tác.
+Bridge **hỗ trợ nhiều client song song** — mỗi process Roblox tự đăng ký một
+`sessionId` riêng, nên 2 acc là 2 client độc lập:
+
+```lua
+-- trên MỖI client (getgenv() là per-process, không dùng chung)
+getgenv().BridgeURL = "https://<host>"
+getgenv().MCP_AUTH_TOKEN = "<token>"
+loadstring(game:HttpGet(getgenv().BridgeURL .. "/mobile-connector.luau"))()
+```
+
+Rồi trong AI: `list-clients` → thấy 2 dòng → `set-active-client` để chọn cái đang
+thao tác (mặc định dùng client vừa kết nối/được chọn cuối).
+
+### Acc 2 báo "server ngủ" / không nối được?
+
+Thông báo đó nghĩa là **tải hoặc đăng ký connector thất bại trên client đó**, không
+phải bridge từ chối client thứ hai (nó không có giới hạn số client). Ba nguyên nhân
+theo thứ tự hay gặp:
+
+| Dấu hiệu trong console executor | Nguyên nhân | Xử lý |
+| --- | --- | --- |
+| `[MCP] nạp connector thất bại: …` / `HttpGet` lỗi | `game:HttpGet` bị chặn ở instance đó, hoặc host đang ngủ | Mở `<URL>/health` bằng trình duyệt (đợi ~1 phút), rồi chạy lại script **sau khi** acc 1 đã `Connected` |
+| `Failed to register … (HTTP 401 …)` | token khác / thiếu ngoặc kép (mất số 0 đầu) | `print(tostring(getgenv().MCP_AUTH_TOKEN), #tostring(getgenv().MCP_AUTH_TOKEN))` phải ra đúng chuỗi |
+| `Failed to register … (HTTP 0 …)` / `the HTTP client itself failed` | không có response: host chưa dậy, hoặc executor của instance đó không có HTTP | Chạy `list-clients` xem client kia có sống không; thử `request` thủ công tới `/health` |
+| Không có dòng nào in ra | script chưa thực sự chạy trên instance đó | Bấm Execute trong executor của **đúng** cửa sổ Roblox đó |
+
+**Lưu ý mobile:** 2 acc trên **cùng một máy** thường phải dùng app clone / dual-app —
+nhiều bản clone **không có executor** hoặc bị sandbox (không gọi được HTTP, không
+chia sẻ `getgenv()`). Nếu acc 2 vẫn không nối: dùng 2 thiết bị (hoặc 1 PC + 1 điện
+thoại) — đó là giới hạn của executor, không phải của bridge.
+
+## 8. Nhiều instance server
+
 - Nhiều instance server: chế độ primary/secondary tự bầu, hoặc `--baseurl` để một
   instance chỉ làm relay về instance chính. Xem [Advanced](advanced.md).

@@ -212,3 +212,23 @@ For remote access without VPN:
 - Port 16384 has no authentication — never expose it to the internet without a tunnel/VPN.
 - For cross-network setups, use Tailscale or an SSH tunnel.
 - Only use with Roblox experiences you own or have permission to test.
+
+## Multiple accounts / multiple clients at once
+
+The bridge has no client limit: every Roblox process registers itself with its own
+`sessionId`, so two accounts are two independent clients. Run the loader **once per
+client** (`getgenv()` is per-process), then use `list-clients` and
+`set-active-client` to pick the one the AI is driving — see
+[Cách dùng § 7](quickstart-vi.md#7-nhiều-client--nhiều-acc-2-roblox-cùng-lúc).
+
+If the second client reports the host is asleep or never connects:
+
+- the message means the connector download/registration failed **on that client**, not
+  that the bridge rejected it — check `<URL>/health` in a browser first (free hosts
+  sleep; the first wake takes ~1 minute);
+- `HTTP 401` in the console = token mismatch (a token written without quotes loses a
+  leading zero);
+- `HTTP 0` / no response = that executor instance blocks HTTP;
+- two accounts on one phone usually need a dual-app/clone build, and many clones ship
+  **without** the executor injection — two devices (or phone + PC) is the reliable
+  path.
