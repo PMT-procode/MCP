@@ -3,6 +3,9 @@
   // Guide: docs/setup-cloudflare.md
   // Deploy: npm run cf:deploy
   "$schema": "./node_modules/wrangler/config-schema.json",
+  // Must match the Worker you deploy to. Workers Builds overrides this with the
+  // connected Worker's name (and warns when they differ), so rename it to your
+  // own Worker name if you connected an existing one.
   "name": "roblox-mcp",
   "main": "cloudflare/src/index.ts",
   "compatibility_date": "2026-12-26",
@@ -19,7 +22,10 @@
   "containers": [
     {
       // The Node bridge runs unchanged from the repository Dockerfile.
-      "name": "roblox-mcp",
+      // Must match the Worker you deploy to. Workers Builds overrides this with the
+  // connected Worker's name (and warns when they differ), so rename it to your
+  // own Worker name if you connected an existing one.
+  "name": "roblox-mcp",
       "class_name": "RobloxMcpContainer",
       "scheduling_policy": "durable_object",
       "images": {
