@@ -60,6 +60,32 @@ host that keeps the URL.
 Free services have 512 MB RAM / 0.1 CPU, so heavy decompiler workflows are slow;
 MCP tools, the relay, the dashboard, and script inspection work fine.
 
+### Render: what goes in each field (there is no "Publish Directory")
+
+`Publish Directory` belongs to **Static Site** services, which only serve files and
+cannot run this bridge (it is a Node process that listens on a port, speaks
+WebSocket, and needs `node dist/index.js --http`). A static site of `dist/` will
+upload fine and then return 404s and dead `/mcp` endpoints.
+
+Use a **Web Service with the Docker runtime** instead — via Blueprint (`render.yaml`)
+every field is filled in for you. Manual equivalent:
+
+| Render field | Value |
+| --- | --- |
+| Type | **Web Service** (not Static Site) |
+| Language / Runtime | **Docker** |
+| Branch | `main` |
+| Root Directory | *(empty)* |
+| Dockerfile Path | `./Dockerfile` |
+| Docker Build Context Directory | `.` |
+| Docker Command | *(empty — the image's CMD is used)* |
+| **Publish Directory** | **N/A** — does not exist for Docker services |
+| Health Check Path | `/health` |
+| Instance Type | **Free** |
+| Environment | `MCP_AUTH_TOKEN=<random>`, `PUBLIC_BASE_URL=https://<name>.onrender.com` |
+
+Port: leave Render's detected port alone — the image reads `PORT` (default 16384).
+
 ## 3. Your own machine (free forever)
 
 ```bash
