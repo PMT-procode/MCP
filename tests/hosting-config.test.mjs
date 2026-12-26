@@ -100,3 +100,14 @@ test("the ChatGPT guide is honest about plans and the header limitation", () => 
   assert.match(guide, /offline_access/, "documents the refresh-token requirement");
   assert.match(read("docs/quickstart-vi.md"), /chatgpt-connector\.md/);
 });
+
+test("the ChatGPT guide covers the Business workspace flow", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(guide, /Owner\/Admin/, "says who can create the plugin");
+  assert.match(guide, /Create MCP plugin/);
+  assert.match(guide, /dynamic tools/i);
+  assert.match(guide, /Refresh/, "covers the frozen tool list");
+  assert.match(guide, /Secure MCP Tunnel/);
+  assert.match(guide, /Always ask/, "covers approval levels");
+  assert.match(guide, /full MCP support including write tools/);
+});
