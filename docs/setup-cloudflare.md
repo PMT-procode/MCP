@@ -14,6 +14,17 @@
                     └──────────────────────────────────────────────────────────────────────────┘
 ```
 
+## Cost
+
+**Cloudflare Containers are not free** — they require the Workers Paid plan
+($5/month per account; includes 25 GiB-hours of memory, 375 vCPU-minutes and
+200 GB-hours of disk per month, billed per 10 ms while an instance runs).
+**Cloudflare Tunnel is free** and runs the same code on your own device.
+
+Need $0? See the [Free Hosting Guide](free-hosting.md) — Tunnel, Render free tier,
+`docker compose up`, or an always-free VM. The rest of this page assumes the paid
+Containers path.
+
 ## Pick a hosting mode
 
 | Mode | What runs where | Feature parity | Cost | Use it when |
