@@ -1,0 +1,16 @@
+# Keep container builds small and secret-free.
+.git
+.github
+.gitignore
+node_modules
+dist
+.wrangler
+.cache
+.dev.vars
+.env
+.env.*
+*.log
+coverage
+tests/fixtures
+research
+.DS_Store

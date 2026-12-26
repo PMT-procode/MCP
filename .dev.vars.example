@@ -1,0 +1,6 @@
+# Local values for `npm run cf:dev` (wrangler). Copy to .dev.vars — never commit it.
+MCP_AUTH_TOKEN=local-dev-token
+CONTAINER_INSTANCE_TYPE=lite
+CONTAINER_IDLE_TIMEOUT_MS=600000
+# CUSTOM_AI_API_KEY=
+# DEEPSEEK_API_KEY=
