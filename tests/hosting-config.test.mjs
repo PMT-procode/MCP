@@ -156,3 +156,11 @@ test("the server scope statement reaches the model through MCP instructions", ()
   assert.match(source, /attached from their own device/);
   assert.match(source, /no capability to reach other players/);
 });
+
+test("the quickstart ships a copy-paste loader with error reporting", () => {
+  const guide = read("docs/quickstart-vi.md");
+  assert.match(guide, /pcall\(function\(\)/, "wraps the loader so failures are visible");
+  assert.match(guide, /nạp connector thất bại/, "prints a readable error");
+  assert.match(guide, /\/mobile-connector\.luau/, "checks the served loader URL");
+  assert.match(guide, /\[ \]|dính `\[ \]`/, "warns about markdown brackets in the URL");
+});

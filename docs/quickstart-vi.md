@@ -52,6 +52,24 @@ loadstring(game:HttpGet(getgenv().BridgeURL .. "/mobile-connector.luau"))()
 
 Nếu server ở máy bạn: `getgenv().BridgeURL = "localhost:16384"`.
 
+Bản có bắt lỗi + gợi ý khi server đang ngủ (Render free), dùng khi lần đầu chạy:
+
+```lua
+getgenv().BridgeURL = "https://<ten>.onrender.com"
+getgenv().MCP_AUTH_TOKEN = "<token>"
+local ok, err = pcall(function()
+    loadstring(game:HttpGet(getgenv().BridgeURL .. "/mobile-connector.luau"))()
+end)
+if not ok then
+    warn("[MCP] nạp connector thất bại: " .. tostring(err))
+    warn("[MCP] server ngủ? Mở " .. getgenv().BridgeURL .. "/health bằng trình duyệt đợi ~1 phút rồi chạy lại.")
+end
+```
+
+Kiểm tra URL trước khi dán (trên điện thoại cũng được): mở
+`https://<ten>.onrender.com/mobile-connector.luau` — phải thấy code Luau, không phải
+trang lỗi. Dán URL **trần**, đừng để dính `[ ]` hay `( )` do tự động format.
+
 Dấu hiệu thành công: console executor in ra
 `[Mobile MCP] Connected! Client ID: ...`, và
 
