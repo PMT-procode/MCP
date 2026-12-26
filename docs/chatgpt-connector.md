@@ -102,6 +102,24 @@ attached: check `BridgeURL` and `MCP_AUTH_TOKEN` in the executor
 
 ## "I created it but I can't see the plugin"
 
+### If your screen is a catalogue of Ahrefs / monday.com / Replit, you are in the app
+
+That list is the **mobile app's plugin directory**: built-in plugins grouped by
+category (Marketing, Legal, …) with a `+` button and a search box. There is **no
+"Add custom MCP server" entry there and no custom plugin will ever appear in it** —
+OpenAI ships custom MCP servers on the web only.
+
+On an iPhone, add and use the connector like this:
+
+1. Open **Safari** (not the ChatGPT app) and go to `chatgpt.com/plugins`.
+2. If the page only offers "Open in app", tap the **aA / ⋯ address-bar menu →
+   Request Desktop Website**, then reload.
+3. Sign in, make sure the workspace switcher shows your Business workspace.
+4. **+ → Add custom MCP server** → URL `https://<host>/mcp` → auth **OAuth** →
+   authorize with `MCP_AUTH_TOKEN`.
+5. After installing, the plugin is usable from the **app** too (chat with `@`), even
+   though it can only be added in the browser.
+
 ### First: find out whether it exists at all
 
 A custom MCP plugin can only live in one of four places. Open each in a **browser**

@@ -131,3 +131,11 @@ test("the ChatGPT guide says where each kind of plugin appears", () => {
   assert.match(guide, /all four are empty/i, "explains the never-created case");
   assert.match(guide, /Hard reload|hard reload/i, "suggests a reload after publishing");
 });
+
+test("the ChatGPT guide recognises the mobile app catalogue trap", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(guide, /mobile app's plugin directory/);
+  assert.match(guide, /Request Desktop Website/);
+  assert.match(guide, /chatgpt\.com\/plugins/);
+  assert.match(read("docs/quickstart-vi.md"), /Request Desktop Website/);
+});
