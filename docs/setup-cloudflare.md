@@ -22,8 +22,10 @@
 **Cloudflare Tunnel is free** and runs the same code on your own device.
 
 Need $0? See the [Free Hosting Guide](free-hosting.md) — Tunnel, Render free tier,
-`docker compose up`, or an always-free VM. The rest of this page assumes the paid
-Containers path.
+`docker compose up`, or an always-free VM. If you only have an iPhone, read the
+[iOS Terminal Guide](setup-ios-terminal.md): iSH cannot host the bridge (Node.js
+12-14 only), so use Render or SSH into a free VM. The rest of this page assumes the
+paid Containers path.
 
 ## Pick a hosting mode
 

@@ -49,6 +49,18 @@ test("free hosting is documented and honest about paid Containers", () => {
 
   const readme = read("README.md");
   assert.match(readme, /docs\/free-hosting\.md/);
+  assert.match(readme, /docs\/setup-ios-terminal\.md/, "link the iOS terminal guide");
+});
+
+test("the iOS terminal guide explains iSH honestly", () => {
+  const guide = read("docs/setup-ios-terminal.md");
+  assert.match(guide, /iSH/);
+  assert.match(guide, /Illegal instruction/, "names the concrete failure");
+  assert.match(guide, /Node\.js\s*(?:≥\s*)?18/, "states the runtime requirement");
+  assert.match(guide, /Render/, "offers a working $0 path");
+  assert.match(guide, /free-hosting\.md/, "cross-links the hosting guide");
+  assert.doesNotMatch(guide, /npm install.{0,40}iSH.{0,40}success/i);
+  assert.match(read("docs/free-hosting.md"), /setup-ios-terminal\.md/);
 });
 
 test("the guard tests cover the files they claim to", () => {

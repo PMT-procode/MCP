@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+import { describeUnsupportedRuntime } from "./shared/runtime-guard.js";
+const unsupportedRuntime = describeUnsupportedRuntime();
+if (unsupportedRuntime) {
+    console.error(unsupportedRuntime);
+    process.exit(1);
+}
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { boot } from "./bridge/boot.js";
 import { createMcpServer } from "./bridge/mcp-transport.js";
