@@ -248,6 +248,35 @@ read/fetch-only plans).
 On a read/fetch-only plan, expect "this action is not available" for the right-hand
 column — that is a plan limit, not a server bug.
 
+## `-32603 Internal error` from ChatGPT
+
+`-32603` is the JSON-RPC code for "the server threw while handling this call".
+After the wrapper in `src/tools/safe-register.ts`, a *tool* can no longer raise it —
+so if you still see it, it is one of these three, in order of likelihood:
+
+| Cause | How to confirm | Fix |
+| --- | --- | --- |
+| **The deployment is old.** The host is still running a build from before the fix, so handlers can still throw. | Open `/status` (or `/api/diagnostics`): the *Tools* card must say **33**. A smaller number means the build is behind. | Redeploy: Render → **Manual Deploy → Clear build cache & deploy**. The page then shows `build: <short sha>`. |
+| **ChatGPT's tool snapshot is stale.** Business/Enterprise plugins freeze the tool list at publish time, so ChatGPT calls tools or arguments that no longer exist. | The plugin's tool list does not show `run-flow`, `bridge-diagnostics`, or shows arguments that changed. | Plugin settings → **Refresh** (admin console → Plugins → Manage Legacy Apps → the app → **Tool control → Refresh**). With *dynamic tools* on, the connection re-discovers tools on reconnect — disconnect/reconnect the plugin. |
+| **The session was lost.** The server restarted (free host slept, redeploy, OOM), so the `Mcp-Session-Id` ChatGPT holds no longer exists. | Server log: `Session … not found` / the uptime in `/status` is younger than your chat. | Just retry the call; ChatGPT opens a new session. Nothing to configure. |
+
+### "It can't find the client" right after that
+
+The client registry lives in **one process**. A restart wipes it — the executor is
+still running, but the server no longer knows about it until the connector
+re-registers (it polls, sees `404`, and re-registers by itself; if it was suspended,
+run the loader again).
+
+Check, in this order:
+
+1. `/status` → **Clients** card. Empty means the server genuinely has no client.
+2. Executor console → is `[Mobile MCP] Connected! Client ID: …` still the last line?
+3. If it went stale, run the loader again:
+   `loadstring(game:HttpGet(getgenv().BridgeURL .. "/mobile-connector.luau"))()`
+   (after `getgenv().MCP_Loaded = nil` if you want a clean re-init).
+4. Then ask the model to call `list-clients` — it should show the username
+   (e.g. `hesdra`), the place, and the transport.
+
 ## "Không thể hiển thị phản hồi này" / "I can't show this response" (cyber policy)
 
 That message is **OpenAI's safety classifier, not a connector failure**. The plugin

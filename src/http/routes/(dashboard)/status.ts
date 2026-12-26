@@ -104,6 +104,11 @@ const PAGE = String.raw`<!doctype html>
     background: rgba(6, 9, 20, 0.85); border: 1px solid var(--line);
     font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
   }
+  .banner {
+    margin-top: 16px; padding: 14px 16px; border-radius: 14px; font-size: 13px; line-height: 1.6;
+    border: 1px solid rgba(255, 107, 138, 0.45); background: rgba(255, 107, 138, 0.1); color: #ffd7de;
+  }
+  .banner strong { color: #fff; }
   .hint { color: var(--warn); font-size: 12.5px; line-height: 1.5; margin: 6px 0 0; }
   .hint::before { content: "▲ "; }
   .load { color: var(--muted); font-size: 12px; font-family: var(--mono); }
@@ -166,6 +171,7 @@ const PAGE = String.raw`<!doctype html>
       </section>
     </div>
 
+    <div id="banner"></div>
     <div id="hints"></div>
 
     <footer>
@@ -193,6 +199,7 @@ const PAGE = String.raw`<!doctype html>
     recentCalls: document.getElementById('recentCalls'),
     errorCount: document.getElementById('errorCount'),
     hints: document.getElementById('hints'),
+    banner: document.getElementById('banner'),
     loader: document.getElementById('loader'),
     stamp: document.getElementById('stamp'),
     endpoint: document.getElementById('endpoint'),
@@ -263,7 +270,8 @@ const PAGE = String.raw`<!doctype html>
       row('node', server.node + ' · pid ' + server.pid) +
       row('uptime', ms(server.uptimeMs)) +
       row('memory', (server.memoryMb || 0) + ' MB') +
-      row('platform', server.platform);
+      row('platform', server.platform) +
+      row('build', (server.revision || 'dev') + ' · ' + (server.branch || 'unknown'));
     els.tools.innerHTML = row('registered', tools.total) +
       row('read-only', tools.readOnly) +
       row('write', tools.write) +
@@ -313,6 +321,12 @@ const PAGE = String.raw`<!doctype html>
       : '<div class="client-meta">recent: ' + calls.slice(0, 6).map((call) =>
           '<span class="tag" style="' + (call.ok ? '' : 'border-color:#ff6b8a;color:#ff6b8a') + ';margin-right:6px">' +
           esc(call.tool) + ' ' + call.durationMs + 'ms' + (call.ok ? '' : ' ✕') + '</span>').join('') + '</div>';
+
+    const staleBuild = (data.tools && data.tools.total) < 33;
+    els.banner.innerHTML = (clients.count || 0) === 0
+      ? '<div class="banner"><strong>No Roblox client attached.</strong> The client list lives in this process: after a redeploy, a crash, or a free-host sleep, every executor has to load the connector again. Then this page turns green within 5 seconds.' +
+        (staleBuild ? ' <strong>Also: this build registers ' + (data.tools.total || 0) + ' tools — it is behind main (33). Redeploy first.</strong>' : '') + '</div>'
+      : '';
 
     els.hints.innerHTML = (data.hints || []).map((hint) => '<p class="hint">' + esc(hint) + '</p>').join('');
     els.stamp.textContent = 'updated ' + new Date().toLocaleTimeString();
