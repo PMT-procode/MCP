@@ -139,3 +139,20 @@ test("the ChatGPT guide recognises the mobile app catalogue trap", () => {
   assert.match(guide, /chatgpt\.com\/plugins/);
   assert.match(read("docs/quickstart-vi.md"), /Request Desktop Website/);
 });
+
+test("the ChatGPT guide explains cyber-policy refusals", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(guide, /cyber policy/);
+  assert.match(guide, /safety classifier, not a connector failure/);
+  assert.match(guide, /Trusted Access for Cyber/);
+  assert.match(guide, /anticheat-bypass/);
+  assert.match(guide, /<host>\/ai|`<host>\/ai`/, "offers the dashboard chat as the fallback");
+  assert.match(read("docs/quickstart-vi.md"), /Quyền truy cập tin cậy/);
+});
+
+test("the server scope statement reaches the model through MCP instructions", () => {
+  const source = read("src/bridge/mcp-transport.ts");
+  assert.match(source, /## Scope and authorization/);
+  assert.match(source, /attached from their own device/);
+  assert.match(source, /no capability to reach other players/);
+});
