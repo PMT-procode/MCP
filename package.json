@@ -36,6 +36,7 @@
     "getscript": "bun scripts/install-harnesses.mjs --get-script",
     "start": "node dist/index.js",
     "start:http": "node dist/index.js --http",
+    "check:connector": "node scripts/check-connector.mjs",
     "start:mobile": "node dist/index.js --http",
     "update": "bun scripts/install-harnesses.mjs --update",
     "prepare": "node scripts/prepare.mjs",
