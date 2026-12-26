@@ -89,7 +89,11 @@ Chi tiết + bảng lỗi: [Claude Remote Connector Guide](claude-connector.md).
   auth **OAuth**, tick cảnh báo → *Create as a plugin* → authorize bằng
   `MCP_AUTH_TOKEN`. Plus/Pro thường chỉ chạy được tool **read-only**
   (`list-clients`, `get-game-info`, `script-grep`…); `execute` có thể bị chặn.
-- Bản app điện thoại không thêm được connector — phải làm trên trình duyệt.
+- Bản app điện thoại **chỉ có danh mục plugin dựng sẵn** (Marketing, Legal, Ahrefs,
+  monday.com…) — không có mục "Add custom MCP server" và Roblox MCP sẽ **không bao giờ**
+  hiện ở đó. Trên iPhone: **Safari → `chatgpt.com/plugins`** (nếu nó đòi mở app: bấm
+  **aA → Request Desktop Website** rồi tải lại) → tạo ở đó. Sau khi cài, dùng plugin
+  trong app bằng `@` vẫn được.
 
 - **Business / Enterprise / Edu:** chỉ **Owner/Admin** tạo plugin: Admin console →
   **Plugins → Add → Create MCP plugin** → URL `/mcp` + auth **OAuth** → *Scan tools*
