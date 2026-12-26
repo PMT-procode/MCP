@@ -167,6 +167,8 @@ docker compose up -d               # hoặc bằng Docker
 | Executor mobile không có WebSocket | Delta/CodeX một số bản thiếu `WebSocket` | Loader tự fallback sang polling, chỉ chậm hơn |
 | Trang `/` trắng | Đang deploy dở / thiếu asset | Mở `/health` trước; xem log của host |
 | Mọi tool đều timeout | iOS suspend app, hoặc máy host sleep | Giữ app foreground; dùng host không sleep |
+| Không thấy plugin Roblox MCP trong ChatGPT | Chưa **Install**, còn **Draft**, tạo ở personal settings, hoặc không phải Owner/Admin | Thứ tự đúng: tạo ở **admin console → Publish → Settings → Plugins → Install → chat mới → gõ `@`**. Chi tiết: [ChatGPT guide](chatgpt-connector.md#i-created-it-but-i-cant-see-the-plugin) |
+| Plugin tạo xong nhưng báo lỗi scan tools | Server unreachable / 401 / thiếu metadata OAuth | Chạy `node scripts/check-connector.mjs https://<host> <token>` để biết chính xác dòng nào sai |
 
 ## 7. Dùng nhiều client / nhiều máy
 

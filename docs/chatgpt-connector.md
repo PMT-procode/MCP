@@ -100,6 +100,47 @@ attached: check `BridgeURL` and `MCP_AUTH_TOKEN` in the executor
 - **Region/rollout variance:** if `Create MCP plugin` is missing you are probably
   not Owner/Admin; ask the workspace owner to create it.
 
+## "I created it but I can't see the plugin"
+
+Work down this list — it is ordered by how often each cause is the real one.
+
+1. **It was never installed.** Creating the connection is not the same as using it.
+   Go to **Settings → Plugins**, find your plugin and **Install/Enable** it. The `@`
+   menu in a chat only lists installed plugins, and a chat that was already open
+   before installing does not pick it up — open a **new** chat.
+2. **It is still a draft.** Until it is published it is visible only to the creator:
+   **Admin console** ([admin.openai.com](https://admin.openai.com/)) → pick the
+   workspace → **Plugins → Manage Legacy Apps → Drafts → Publish** (review the write
+   warning). After publishing, members find it under **Settings → Plugins**.
+3. **It was created in personal settings instead of the workspace.** A plugin created
+   from *user settings → Apps → Create* lives in **Settings → Apps → Enabled Apps**
+   with a **Dev** label: you can use it, workspace members cannot see it. Business
+   requires the admin console at `chatgpt.com/admin/ca` for anything org-wide.
+4. **You are not Owner/Admin of the workspace.** On Business only admins/owners can
+   create and publish. Check **Workspace settings → Members**. Enterprise/Edu needs
+   the *Create plugins with MCPs* permission granted through RBAC.
+5. **Wrong workspace selected.** Multi-workspace accounts show a workspace switcher
+   at the top-left; a plugin published in one workspace never appears in another.
+6. **You are on mobile.** Custom MCP servers are web-only — do it in a browser.
+7. **The tool scan failed, so no plugin was created.** A 401, an unreachable host, a
+   Render cold start, or missing OAuth metadata makes the scan abort silently. Verify
+   the server first:
+
+   ```bash
+   node scripts/check-connector.mjs https://<host> <MCP_AUTH_TOKEN>
+   # or: npm run check:connector -- https://<host> <MCP_AUTH_TOKEN>
+   ```
+
+   It checks `/health`, both `.well-known` documents, dynamic client registration,
+   the MCP handshake, the tool list and the `readOnlyHint` annotations, and prints the
+   exact fix for each failing line. Pass `--verbose`-free arguments only — the second
+   argument is the token; leave it out to skip the handshake checks.
+8. **Workspace policy blocks it.** "Disabled by admin" next to the plugin means an
+   admin turned custom MCP servers (or that app) off for your role.
+
+> Rule of thumb: **create in the admin console → publish → install → new chat → `@`**.
+> Any step skipped leaves you staring at a chat with no plugin to mention.
+
 ## Path A — OAuth (recommended)
 
 1. Make sure the server answers:

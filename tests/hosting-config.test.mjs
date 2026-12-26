@@ -111,3 +111,14 @@ test("the ChatGPT guide covers the Business workspace flow", () => {
   assert.match(guide, /Always ask/, "covers approval levels");
   assert.match(guide, /full MCP support including write tools/);
 });
+
+test("the ChatGPT guide explains why a plugin is not visible", () => {
+  const guide = read("docs/chatgpt-connector.md");
+  assert.match(guide, /can't see the plugin/);
+  assert.match(guide, /Install\/Enable/, "names the install step");
+  assert.match(guide, /Manage Legacy Apps\s*→\s*Drafts|Drafts → Publish/, "covers publishing drafts");
+  assert.match(guide, /admin\.openai\.com/);
+  assert.match(guide, /Dev\*\* label|Dev label/, "covers personal-settings plugins");
+  assert.match(guide, /scripts\/check-connector\.mjs/, "points at the doctor script");
+  assert.match(read("docs/quickstart-vi.md"), /check-connector\.mjs/);
+});
