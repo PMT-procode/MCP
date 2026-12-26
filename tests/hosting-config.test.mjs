@@ -43,6 +43,8 @@ test("free hosting is documented and honest about paid Containers", () => {
   assert.match(docs, /Cloudflare Containers are not free/);
   assert.match(docs, /MCP_AUTH_TOKEN/, "warns about public URLs");
   assert.match(docs, /Publish Directory/, "answers the static-site question");
+  assert.match(docs, /openssl rand -hex 16/, "suggests a concrete token value");
+  assert.match(docs, /unset\/empty = auth disabled/, "warns that empty means public");
   assert.match(docs, /Web Service/, "tells Render users which service type to pick");
 
   const cloudflareGuide = read("docs/setup-cloudflare.md");
