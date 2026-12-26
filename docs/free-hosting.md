@@ -109,6 +109,20 @@ commands: [iOS Terminal Guide](setup-ios-terminal.md).
 
 - **Set `MCP_AUTH_TOKEN`.** Free URLs are public; the token protects `/mcp`,
   `/poll`, `/register`, `/respond`, and `/api/*`. `/health` stays public by design.
+  Any value works — the server compares it byte-for-byte, case-sensitive, with no
+  length rule and no hashing, so it is simply a password you invent:
+
+  ```bash
+  openssl rand -hex 16      # → 3f9c1a... (32 hex chars) — recommended
+  ```
+
+  Rules that actually bite: **unset/empty = auth disabled** (public server), avoid
+  leading/trailing spaces (a copy-paste into a dashboard field keeps them), and if
+  the token travels as a query parameter (`?token=`, used by Claude.ai connectors)
+  stick to `A-Z a-z 0-9 - _ .` — `?`, `&`, `#`, `/`, `+` need URL-encoding. The same
+  string must be used everywhere: Render env var, `getgenv().MCP_AUTH_TOKEN` in the
+  Roblox loader, and `Authorization: Bearer <token>` in MCP clients. Changing it
+  later means updating clients; there are no refresh tokens for the static token.
 - **Cold starts** break nothing: the Roblox loader retries, and MCP clients
   reconnect. Just expect the first request to be slow on sleeping hosts.
 - **Settings reset on redeploy** when the filesystem is ephemeral
