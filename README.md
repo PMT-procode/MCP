@@ -29,7 +29,8 @@ Use it to see connected Roblox clients, inspect scripts, run tools, view server 
 
 The default dashboard is **Cozy Craft**, a lightweight, Vietnamese, block-inspired
 operations workspace with live health, client status, searchable logs, local notes,
-and privacy-conscious diagnostic exports. The original dashboard remains at
+and privacy-conscious diagnostic exports. It includes text-only controls, compact
+state updates, a performance page and a best-effort server self-health monitor. The original dashboard remains at
 `/classic`. See [Render dashboard guide](docs/cozy-dashboard.md).
 
 ## Features

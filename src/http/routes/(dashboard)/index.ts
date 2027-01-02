@@ -1,18 +1,4 @@
-import fs from "fs";
-import path from "path";
-import type { IncomingMessage, ServerResponse } from "http";
-import { WS_PORT } from "../../../config.js";
+import path from "node:path";
 import { assetsDir } from "../../paths.js";
-const htmlPath = path.join(assetsDir, "cozy", "index.html");
-let cachedHtml: string | null = null;
-function loadHtml(): string {
-    if (cachedHtml !== null)
-        return cachedHtml;
-    const raw = fs.readFileSync(htmlPath, "utf-8");
-    cachedHtml = raw.replace(/\{\{WS_PORT\}\}/g, String(WS_PORT));
-    return cachedHtml;
-}
-export function GET(_req: IncomingMessage, res: ServerResponse): void {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
-    res.end(loadHtml());
-}
+import { createStaticAsset } from "../../static-asset.js";
+export const GET = createStaticAsset(path.join(assetsDir, "cozy", "index.html"), "text/html; charset=utf-8");

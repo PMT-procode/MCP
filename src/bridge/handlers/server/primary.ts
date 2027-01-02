@@ -1,6 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from "http";
 import { WebSocket, WebSocketServer } from "ws";
 import { WS_PORT, MCP_AUTH_TOKEN, HTTP_MODE } from "../../../config.js";
+import { startSelfPing } from "../../../shared/self-ping.js";
 import { isAuthorizedLocalAdminRequest } from "../../../http/local-admin.js";
 import { dispatchHttp, dispatchWs, loadRoutes } from "../../../http/router.js";
 import { activeSessionCount, createSession, getSession, deleteSession } from "../../mcp-transport.js";
@@ -184,6 +185,7 @@ export async function startAsPrimary(): Promise<void> {
             }, 30000);
             pingInterval.unref();
             wss.on("close", () => clearInterval(pingInterval));
+            startSelfPing();
             resolve();
         });
     });

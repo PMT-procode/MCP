@@ -19,3 +19,8 @@ services:
       # Optional: your public HTTPS origin, used for OAuth metadata + loaders.
       - key: PUBLIC_BASE_URL
         sync: false
+      # Best-effort self health check; cannot wake a sleeping service.
+      - key: SELF_PING_ENABLED
+        value: "true"
+      - key: SELF_PING_INTERVAL_SECONDS
+        value: "300"
