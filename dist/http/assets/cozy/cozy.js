@@ -1,11 +1,11 @@
 const $ = id => document.getElementById(id);
-const labels = { overview: 'Tổng quan', clients: 'Client của bạn', activity: 'Nhật ký server', settings: 'Tùy chỉnh' };
+const labels = { overview: 'Tổng quan', clients: 'Client của bạn', activity: 'Nhật ký server', performance: 'Hiệu suất', settings: 'Tùy chỉnh' };
 const stored = (store, key, fallback = '') => { try { return store.getItem(key) ?? fallback; } catch { return fallback; } };
 const save = (store, key, value) => { try { store.setItem(key, value); return true; } catch { return false; } };
 const forget = (store, key) => { try { store.removeItem(key); } catch {} };
 let token = stored(sessionStorage, 'cozy-token');
-let interval = Number(stored(localStorage, 'cozy-refresh', '10000'));
-if (![5000, 10000, 30000].includes(interval)) interval = 10000;
+let interval = Number(stored(localStorage, 'cozy-refresh', '5000'));
+if (![2000, 5000, 10000, 30000].includes(interval)) interval = 5000;
 let page = 'overview';
 let snapshot = null;
 let logs = [];
@@ -21,6 +21,18 @@ let paused = stored(localStorage, 'cozy-paused') === 'true';
 let lastSuccess = 0;
 let measuredLatency = null;
 let uptimeAt = 0;
+let logLimit = Number(stored(localStorage, 'cozy-log-limit', '100'));
+if (![50, 100, 250].includes(logLimit)) logLimit = 100;
+let logCursor = '';
+let requestCount = 0;
+let requestErrors = 0;
+let responseBytes = 0;
+const responseHistory = [];
+const renderSignatures = new WeakMap();
+let tasks;
+try { tasks = JSON.parse(stored(localStorage, 'cozy-tasks', '[]')); } catch { tasks = []; }
+if (!Array.isArray(tasks)) tasks = [];
+tasks = tasks.filter(task => task && typeof task.text === 'string' && typeof task.id === 'string').slice(0, 100);
 const compact = value => Number.isFinite(value) ? new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value) : '—';
 const duration = ms => { const seconds = Math.floor(ms / 1000); return seconds < 60 ? `${seconds}s` : seconds < 3600 ? `${Math.floor(seconds / 60)}m` : `${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m`; };
 function notice(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
@@ -34,6 +46,7 @@ function retryDelay(value) {
 }
 async function getJson(path, signal) {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    requestCount++;
     const response = await fetch(path, { headers, signal, cache: 'no-store', redirect: 'error' });
     if (response.status === 429 || response.status === 503) {
         blockedUntil = Date.now() + retryDelay(response.headers.get('Retry-After'));
@@ -44,14 +57,20 @@ async function getJson(path, signal) {
         throw new Error('Cần auth token · mở Tùy chỉnh');
     }
     if (!response.ok) throw new Error(`Server trả lỗi ${response.status}. Sẽ thử lại sau.`);
-    return response.json();
+    const raw = await response.text();
+    const declared = Number(response.headers.get('content-length'));
+    responseBytes += Number.isFinite(declared) && declared > 0 ? declared : new TextEncoder().encode(raw).length;
+    return JSON.parse(raw);
 }
 function node(tag, className, text) { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = String(text); return element; }
 function renderClients(target, items) {
+    const signature = JSON.stringify(items.map(client => ({ ...client, lastPollAgeMs: Math.floor((client.lastPollAgeMs || 0) / 10000) })));
+    if (renderSignatures.get(target) === signature) return;
+    renderSignatures.set(target, signature);
     const fragment = document.createDocumentFragment();
     if (!items.length) {
         const empty = node('div', 'empty');
-        empty.append(node('span', 'empty-icon', '♧'), node('strong', '', 'Khu vườn đang đợi khách'));
+        empty.append(node('strong', '', 'Khu vườn đang đợi khách'));
         empty.append(node('small', '', 'Chưa có client phù hợp. Kết nối hiện tại sẽ tự xuất hiện ở đây.'));
         fragment.append(empty);
     }
@@ -71,7 +90,10 @@ function renderClients(target, items) {
 function filterClients() {
     const query = $('client-search').value.toLocaleLowerCase('vi').trim();
     const clients = snapshot?.clients?.items || [];
-    renderClients($('client-list'), clients.filter(client => [client.username, client.placeName, client.platform, client.transport].join(' ').toLocaleLowerCase('vi').includes(query)));
+    const filter = $('client-filter').value;
+    renderClients($('client-list'), clients.filter(client =>
+        (filter === 'all' || filter === 'active' && client.active || filter === 'stale' && !client.active || filter === 'mobile' && client.mobile)
+        && [client.username, client.placeName, client.platform, client.transport].join(' ').toLocaleLowerCase('vi').includes(query)));
 }
 function updateRefreshLabel() { $('health-refresh').textContent = paused ? 'Đã tạm dừng' : authorizationNeeded ? 'Cần đăng nhập' : `${interval / 1000} giây / lần`; }
 function renderSnapshot(data) {
@@ -90,6 +112,7 @@ function renderSnapshot(data) {
     filterClients();
     updateClock();
     updateRefreshLabel();
+    renderPerformance();
 }
 function redact(value) {
     let output = String(value ?? '');
@@ -105,6 +128,9 @@ function filteredLogs() {
 }
 function renderLogs() {
     const items = filteredLogs();
+    const signature = JSON.stringify(items);
+    if (renderSignatures.get($('log-list')) === signature) return;
+    renderSignatures.set($('log-list'), signature);
     const fragment = document.createDocumentFragment();
     for (const log of items) {
         const row = node('article', 'log-row');
@@ -120,7 +146,7 @@ function renderLogs() {
     $('log-summary').textContent = `${items.length} / ${logs.length} dòng · token phổ biến được che tự động; kiểm tra lại trước khi chia sẻ.`;
 }
 function updateClock() {
-    if (!lastSuccess) return;
+    if (!lastSuccess || $('connection').dataset.state !== 'online') return;
     const age = Date.now() - lastSuccess;
     $('last-update').textContent = `Cập nhật ${duration(age)} trước${age > interval * 3 ? ' · dữ liệu có thể đã cũ' : ''}`;
     $('footer-status').textContent = `Lần đồng bộ ${new Date(lastSuccess).toLocaleTimeString('vi-VN')}`;
@@ -143,22 +169,25 @@ async function refresh() {
     inFlight = (async () => {
         try {
             const started = performance.now();
-            const data = await getJson('/api/diagnostics', controller.signal);
+            const query = page === 'activity' ? `?logs=1&limit=${logLimit}${logCursor ? `&cursor=${encodeURIComponent(logCursor)}` : ''}` : '';
+            const data = await getJson(`/api/workspace${query}`, controller.signal);
             measuredLatency = Math.round(performance.now() - started);
+            responseHistory.push(measuredLatency);
+            if (responseHistory.length > 30) responseHistory.shift();
             snapshot = data;
             lastSuccess = Date.now();
             uptimeAt = lastSuccess;
             authorizationNeeded = false;
             failures = 0;
-            renderSnapshot(data);
             connection('Server đã kết nối', 'online');
+            renderSnapshot(data);
             if (page === 'activity' && !document.hidden) {
-                const result = await getJson('/api/server-logs?limit=100', controller.signal);
-                logs = Array.isArray(result.logs) ? result.logs.slice(0, 100) : [];
-                renderLogs();
+                if (Array.isArray(data.logs)) { logs = data.logs.slice(0, logLimit); renderLogs(); }
+                logCursor = data.logCursor || logCursor;
             }
         } catch (error) {
             if (!document.hidden) {
+                requestErrors++;
                 failures = Math.min(failures + 1, 3);
                 const message = controller.signal.aborted ? 'Server phản hồi chậm · sẽ thử lại' : error.message || 'Chưa thể kết nối';
                 connection(authorizationNeeded ? 'Cần auth token' : 'Chờ kết nối lại', 'error');
@@ -176,6 +205,7 @@ async function refresh() {
             inFlight = null;
             $('refresh').disabled = false;
             updateRefreshLabel();
+            renderPerformance();
             if (rerun && !document.hidden && !authorizationNeeded && Date.now() >= blockedUntil) { rerun = false; refresh(); }
             else { rerun = false; schedule(); }
         }
@@ -219,7 +249,7 @@ $('connection-form').addEventListener('submit', event => {
 });
 $('forget-token').addEventListener('click', () => {
     token = ''; forget(sessionStorage, 'cozy-token'); $('token').value = '';
-    snapshot = null; logs = []; lastSuccess = 0; uptimeAt = 0; authorizationNeeded = false;
+    snapshot = null; logs = []; logCursor = ''; renderSignatures.delete($('client-preview')); renderSignatures.delete($('client-list')); lastSuccess = 0; uptimeAt = 0; authorizationNeeded = false;
     ['stat-clients', 'stat-latency', 'stat-memory', 'stat-uptime', 'nav-count', 'health-auth', 'health-errors'].forEach(id => { $(id).textContent = '—'; });
     $('stat-build').textContent = 'Phiên bản —';
     $('stat-client-note').textContent = 'Đang chờ dữ liệu';
@@ -236,6 +266,7 @@ $('notes').value = stored(localStorage, 'cozy-notes');
 $('notes').addEventListener('input', () => { $('notes-feedback').textContent = save(localStorage, 'cozy-notes', $('notes').value) ? 'Đã lưu trên thiết bị này.' : 'Trình duyệt không cho lưu. Ghi chú chỉ còn trong tab này.'; });
 $('token').value = token;
 $('client-search').addEventListener('input', filterClients);
+$('client-filter').addEventListener('change', filterClients);
 $('log-search').addEventListener('input', renderLogs);
 $('log-level').addEventListener('change', renderLogs);
 window.addEventListener('hashchange', navigate);
@@ -246,6 +277,70 @@ document.addEventListener('visibilitychange', () => {
     else { updateClock(); if (!paused && !authorizationNeeded) { if (inFlight) rerun = true; else refresh(); } }
 });
 setInterval(() => { if (!document.hidden) updateClock(); }, 1000);
+function renderPerformance() {
+    $('perf-last').textContent = measuredLatency === null ? '—' : `${compact(measuredLatency)} ms`;
+    $('perf-avg').textContent = responseHistory.length ? `${compact(responseHistory.reduce((a, b) => a + b, 0) / responseHistory.length)} ms` : '—';
+    $('perf-requests').textContent = compact(requestCount);
+    $('perf-errors').textContent = compact(requestErrors);
+    $('perf-transfer').textContent = `${compact(responseBytes / 1024)} KiB nội dung phản hồi`;
+    const maximum = Math.max(1, ...responseHistory);
+    const bars = document.createDocumentFragment();
+    for (const value of responseHistory) {
+        const bar = node('span'); bar.style.height = `${Math.max(3, value / maximum * 100)}%`; bar.title = `${value} ms`; bars.append(bar);
+    }
+    $('latency-chart').replaceChildren(bars);
+    $('latency-chart').setAttribute('aria-label', `${responseHistory.length} lần đo, đơn vị mili giây: ${responseHistory.join(', ')}`);
+    if (responseHistory.length) $('latency-range').textContent = `Nhanh nhất ${Math.min(...responseHistory)} ms · chậm nhất ${maximum} ms · ${responseHistory.length} lần đo`;
+    const ping = snapshot?.selfPing;
+    if (!ping) return;
+    $('ping-state').textContent = !ping.enabled ? 'Đang tắt' : ping.running ? 'Đang kiểm tra' : ping.reason === 'request_failed' ? 'Chờ thử lại' : 'Đã bật';
+    $('ping-interval').textContent = `${ping.intervalMs / 1000} giây`;
+    $('ping-last').textContent = ping.lastAt ? new Date(ping.lastAt).toLocaleTimeString('vi-VN') : 'Chưa gọi';
+    $('ping-next').textContent = ping.nextAt ? new Date(ping.nextAt).toLocaleTimeString('vi-VN') : 'Chưa lên lịch';
+    $('ping-counts').textContent = `${ping.successes} / ${ping.failures}`;
+    $('ping-status').textContent = ping.lastStatus ? `${ping.lastStatus} / ${ping.latencyMs} ms` : '—';
+}
+function renderTasks() {
+    const fragment = document.createDocumentFragment();
+    for (const task of tasks) {
+        const row = node('li'); const label = node('label'); const checkbox = node('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(task.done);
+        const title = node('span', task.done ? 'completed' : '', task.text);
+        checkbox.addEventListener('change', () => { task.done = checkbox.checked; persistTasks(); });
+        label.append(checkbox, title);
+        const remove = node('button', '', 'Xóa'); remove.type = 'button'; remove.setAttribute('aria-label', `Xóa việc: ${task.text}`);
+        remove.addEventListener('click', () => { tasks = tasks.filter(item => item.id !== task.id); persistTasks(); });
+        row.append(label, remove); fragment.append(row);
+    }
+    $('task-list').replaceChildren(fragment);
+    $('task-summary').textContent = `${tasks.filter(task => task.done).length} / ${tasks.length} việc đã xong · lưu trên thiết bị này.`;
+}
+function persistTasks() { if (!save(localStorage, 'cozy-tasks', JSON.stringify(tasks))) notice('Chưa lưu được việc cần làm trên trình duyệt này.'); renderTasks(); }
+$('task-form').addEventListener('submit', event => {
+    event.preventDefault(); const text = $('task-input').value.trim();
+    if (!text) return;
+    if (tasks.length >= 100) return notice('Tối đa 100 việc. Xóa việc cũ để thêm mới.');
+    tasks.push({ id: crypto.randomUUID(), text: text.slice(0, 180), done: false }); $('task-input').value = ''; persistTasks();
+});
+$('density').value = stored(localStorage, 'cozy-density', 'comfortable');
+document.body.dataset.density = $('density').value || 'comfortable';
+$('density').addEventListener('change', () => { document.body.dataset.density = $('density').value; save(localStorage, 'cozy-density', $('density').value); });
+$('log-limit').value = String(logLimit);
+$('log-limit').addEventListener('change', () => { logLimit = Number($('log-limit').value); logCursor = ''; save(localStorage, 'cozy-log-limit', String(logLimit)); if (inFlight) rerun = true; else refresh(); });
+$('copy-address').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.origin); notice('Đã sao chép địa chỉ workspace, không kèm token.'); } catch { notice(`Địa chỉ workspace: ${location.origin}`); } });
+$('export-clients').addEventListener('click', () => {
+    if (!snapshot?.clients?.items.length) return notice('Chưa có client để xuất.');
+    const cell = value => { let text = String(value ?? ''); if (/^\s*[=+@-]|^[\t\r\n]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
+    const rows = [['Username', 'Game', 'Platform', 'Transport', 'Status'], ...snapshot.clients.items.map(client => [client.username, client.placeName, client.platform, client.transport, client.active ? 'active' : 'stale'])];
+    download('cozy-clients.csv', '\ufeff' + rows.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+    notice('Danh sách có tên client. Kiểm tra trước khi chia sẻ.');
+});
+document.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable) return;
+    if (event.key.toLowerCase() === 'r') { event.preventDefault(); if (!inFlight) refresh(); }
+    if (event.key === '/') { event.preventDefault(); if (page === 'clients') $('client-search').focus(); else if (page === 'activity') $('log-search').focus(); }
+});
+renderTasks();
+renderPerformance();
 navigate();
 updateRefreshLabel();
 refresh();

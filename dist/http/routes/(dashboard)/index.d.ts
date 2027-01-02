@@ -1,2 +1,1 @@
-import type { IncomingMessage, ServerResponse } from "http";
-export declare function GET(_req: IncomingMessage, res: ServerResponse): void;
+export declare const GET: (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void;
