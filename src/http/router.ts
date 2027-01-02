@@ -6,6 +6,7 @@ import type { WebSocket } from "ws";
 import { HTTP_METHODS, type HttpMethod, type RouteHandler, type WsRouteHandler, } from "./types.js";
 import { isAuthorizedLocalAdminRequest } from "./local-admin.js";
 import { writeAuthorizationServerMetadata, writeProtectedResourceMetadata } from "../oauth/mcp-oauth.js";
+import { HttpBodyError } from "./body.js";
 import { recordRouteError } from "../shared/diagnostics.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const routesDir = path.join(__dirname, "routes");
@@ -143,6 +144,11 @@ export async function dispatchHttp(req: IncomingMessage, res: ServerResponse): P
                 await route.handler(req, res, url);
             }
             catch (err) {
+                if (err instanceof HttpBodyError && !res.headersSent) {
+                    res.writeHead(err.status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+                    res.end(JSON.stringify({ error: err.message }));
+                    return;
+                }
                 const message = err instanceof Error ? err.message : String(err);
                 console.error(`[Router] Handler error for ${req.method} ${url.pathname}:`, err);
                 recordRouteError(req.method, url.pathname, message);
@@ -171,8 +177,13 @@ export async function dispatchHttp(req: IncomingMessage, res: ServerResponse): P
             return;
         }
     }
-    res.writeHead(200);
-    res.end("MCP Server Running");
+    const allowed = httpRoutes.filter(route => route.path === url.pathname).map(route => route.method);
+    res.writeHead(allowed.length ? 405 : 404, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        ...(allowed.length ? { Allow: [...new Set(allowed)].join(", ") } : {}),
+    });
+    res.end(JSON.stringify({ error: allowed.length ? "Method not allowed" : "Not found" }));
 }
 export function dispatchWs(ws: WebSocket, req: IncomingMessage): void {
     const urlPath = req.url || "/";

@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { WS_PORT } from "../../../config.js";
 import { assetsDir } from "../../paths.js";
-const htmlPath = path.join(assetsDir, "dashboard", "index.html");
+const htmlPath = path.join(assetsDir, "cozy", "index.html");
 let cachedHtml = null;
 function loadHtml() {
     if (cachedHtml !== null)
@@ -12,6 +12,6 @@ function loadHtml() {
     return cachedHtml;
 }
 export function GET(_req, res) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
     res.end(loadHtml());
 }

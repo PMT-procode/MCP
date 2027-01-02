@@ -27,6 +27,11 @@ handler errors, and a copy-ready loader snippet built from the current origin.
 
 Use it to see connected Roblox clients, inspect scripts, run tools, view server logs, configure semantic search, and index games for semantic script search.
 
+The default dashboard is **Cozy Craft**, a lightweight, Vietnamese, block-inspired
+operations workspace with live health, client status, searchable logs, local notes,
+and privacy-conscious diagnostic exports. The original dashboard remains at
+`/classic`. See [Render dashboard guide](docs/cozy-dashboard.md).
+
 ## Features
 
 - **Code Execution** — Run Lua code and fetch data from the game client.
@@ -63,8 +68,8 @@ Use it to see connected Roblox clients, inspect scripts, run tools, view server 
 ### 1. Clone the server
 
 ```bash
-git clone https://github.com/voidhub9-dotcom/mcp-mobile.git
-cd mcp-mobile
+git clone https://github.com/PMT-procode/MCP.git
+cd MCP
 ```
 
 ### 2. Run the harness installer
@@ -195,8 +200,8 @@ Run everything from your phone using Termux. See the [Mobile-Only Setup Guide](d
 
 ```bash
 # In Termux:
-git clone https://github.com/voidhub9-dotcom/mcp-mobile.git
-cd mcp-mobile
+git clone https://github.com/PMT-procode/MCP.git
+cd MCP
 bash termux-setup.sh
 bash termux-start.sh --cf
 ```
