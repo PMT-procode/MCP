@@ -3,7 +3,7 @@ import path from "path";
 import type { IncomingMessage, ServerResponse } from "http";
 import { WS_PORT } from "../../../config.js";
 import { assetsDir } from "../../paths.js";
-const htmlPath = path.join(assetsDir, "dashboard", "index.html");
+const htmlPath = path.join(assetsDir, "cozy", "index.html");
 let cachedHtml: string | null = null;
 function loadHtml(): string {
     if (cachedHtml !== null)
@@ -13,6 +13,6 @@ function loadHtml(): string {
     return cachedHtml;
 }
 export function GET(_req: IncomingMessage, res: ServerResponse): void {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
     res.end(loadHtml());
 }

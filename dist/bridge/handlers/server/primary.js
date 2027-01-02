@@ -1,6 +1,7 @@
 import { createServer } from "http";
 import { WebSocket, WebSocketServer } from "ws";
 import { WS_PORT, MCP_AUTH_TOKEN, HTTP_MODE } from "../../../config.js";
+import { isAuthorizedLocalAdminRequest } from "../../../http/local-admin.js";
 import { dispatchHttp, dispatchWs, loadRoutes } from "../../../http/router.js";
 import { activeSessionCount, createSession, getSession, deleteSession } from "../../mcp-transport.js";
 import { beginMcpRequest, finishMcpRequest, noteSessionCreated } from "../../../shared/mcp-activity.js";
@@ -25,8 +26,7 @@ function hasLegacyAuth(req) {
     const authorization = req.headers["authorization"];
     if (typeof authorization === "string" && authorization.startsWith("Bearer ") && staticTokenMatches(authorization.slice("Bearer ".length)))
         return true;
-    const adminToken = req.headers["x-roblox-mcp-admin-token"];
-    if (typeof adminToken === "string" && adminToken.length > 0)
+    if (isAuthorizedLocalAdminRequest(req))
         return true;
     const url = new URL(req.url || "", "http://localhost");
     const queryToken = url.searchParams.get("token");
